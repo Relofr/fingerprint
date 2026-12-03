@@ -15,8 +15,8 @@ export default defineConfig({
     tailwindcss(),
   ],
   build: {
-    // The lazily loaded word list (src/data/dictionary/words.txt) is ~1.1 MB raw / ~330 KB gzipped.
-    chunkSizeWarningLimit: 1200,
+    // The guess dictionary (src/data/dictionary/words.txt) is a lazily loaded ~1.4 MB chunk (~420 KB gzipped).
+    chunkSizeWarningLimit: 1500,
   },
   resolve: {
     alias: {

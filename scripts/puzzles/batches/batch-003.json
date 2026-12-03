@@ -1,0 +1,767 @@
+{
+  "batch": 3,
+  "reviewed": false,
+  "puzzles": [
+    {
+      "answer": "pocket",
+      "category": "objects",
+      "acceptedAnswers": [
+        "pockets"
+      ],
+      "clues": [
+        "Often lined",
+        "Can be picked",
+        "Lint gathers inside",
+        "Jeans usually have five",
+        "Hands rest in it",
+        "Sewn into trousers"
+      ]
+    },
+    {
+      "answer": "bacteria",
+      "category": "animals",
+      "acceptedAnswers": [
+        "bacterium"
+      ],
+      "clues": [
+        "Found almost everywhere",
+        "Too small to see",
+        "Some are friendly",
+        "Grown in a petri dish",
+        "Killed by antibiotics",
+        "E. coli, for one"
+      ]
+    },
+    {
+      "answer": "bark",
+      "category": "plants",
+      "acceptedAnswers": [
+        "barks"
+      ],
+      "clues": [
+        "Rough to the touch",
+        "Peels with age",
+        "Cork is made from it",
+        "Cinnamon is a kind",
+        "Beetles live beneath it",
+        "Covers a tree trunk"
+      ]
+    },
+    {
+      "answer": "heat",
+      "category": "science",
+      "acceptedAnswers": [
+        "heat"
+      ],
+      "clues": [
+        "Can be turned up",
+        "Travels three ways",
+        "Measured in joules",
+        "Felt from a fire",
+        "Ovens give it off",
+        "Too much? Leave the kitchen"
+      ]
+    },
+    {
+      "answer": "log",
+      "category": "materials",
+      "acceptedAnswers": [
+        "logs"
+      ],
+      "clues": [
+        "Can be rolled",
+        "Rings tell its age",
+        "Floats downstream",
+        "Split with an axe",
+        "Cabin building block",
+        "Thrown on the fire"
+      ]
+    },
+    {
+      "answer": "meat",
+      "category": "food",
+      "acceptedAnswers": [
+        "meats"
+      ],
+      "clues": [
+        "Can be tough",
+        "Sold by weight",
+        "Aged in a cold room",
+        "Vegans avoid it",
+        "Butchers cut it",
+        "Grilled at a barbecue"
+      ]
+    },
+    {
+      "answer": "truck",
+      "category": "objects",
+      "acceptedAnswers": [
+        "trucks",
+        "lorry",
+        "lorries"
+      ],
+      "clues": [
+        "Has a cab",
+        "Can be a monster",
+        "Stops at weigh stations",
+        "Often has 18 wheels",
+        "Hauls freight on highways",
+        "Pickup, for one"
+      ]
+    },
+    {
+      "answer": "education",
+      "category": "activities",
+      "acceptedAnswers": [
+        "education"
+      ],
+      "clues": [
+        "Can be expensive",
+        "Opens doors",
+        "Lasts for years",
+        "Begins in kindergarten",
+        "Mandela's powerful weapon",
+        "What schools provide"
+      ]
+    },
+    {
+      "answer": "husband",
+      "category": "people",
+      "acceptedAnswers": [
+        "husbands"
+      ],
+      "clues": [
+        "Half of a couple",
+        "Wears a band",
+        "Has in-laws",
+        "Was once a groom",
+        "Shares a home with his wife",
+        "Wife's other half"
+      ]
+    },
+    {
+      "answer": "laboratory",
+      "category": "objects",
+      "acceptedAnswers": [
+        "laboratories",
+        "lab",
+        "labs"
+      ],
+      "clues": [
+        "Kept spotless",
+        "Full of glassware",
+        "Goggles required",
+        "Home of the test tube",
+        "Experiments run here",
+        "Scientist's workplace"
+      ]
+    },
+    {
+      "answer": "elephant",
+      "category": "animals",
+      "acceptedAnswers": [
+        "elephants"
+      ],
+      "clues": [
+        "Wrinkled all over",
+        "Gentle giant",
+        "In the room, ignored",
+        "Flaps its ears to cool",
+        "Never forgets, they say",
+        "Has a trunk and tusks"
+      ]
+    },
+    {
+      "answer": "orange",
+      "category": "food",
+      "acceptedAnswers": [
+        "oranges"
+      ],
+      "clues": [
+        "Has segments",
+        "Rich in vitamin C",
+        "Seville's is bitter",
+        "Navel is one kind",
+        "Juiced at breakfast",
+        "A color and a fruit"
+      ]
+    },
+    {
+      "answer": "telephone",
+      "category": "objects",
+      "acceptedAnswers": [
+        "telephones",
+        "phone",
+        "phones"
+      ],
+      "clues": [
+        "Rings",
+        "Has a receiver",
+        "Can be tapped",
+        "Dial or keypad",
+        "Bell patented it in 1876",
+        "Hello? Who's calling?"
+      ]
+    },
+    {
+      "answer": "blood",
+      "category": "body",
+      "acceptedAnswers": [
+        "blood"
+      ],
+      "clues": [
+        "Can be drawn",
+        "Comes in types",
+        "Contains plasma",
+        "Donated by the pint",
+        "Vampires crave it",
+        "Thicker than water"
+      ]
+    },
+    {
+      "answer": "anger",
+      "category": "emotions",
+      "acceptedAnswers": [
+        "anger"
+      ],
+      "clues": [
+        "Can be managed",
+        "Builds up inside",
+        "Counting to ten helps",
+        "Makes you see red",
+        "Red Inside Out character",
+        "Feeling when you're mad"
+      ]
+    },
+    {
+      "answer": "uniform",
+      "category": "objects",
+      "acceptedAnswers": [
+        "uniforms"
+      ],
+      "clues": [
+        "Can be pressed",
+        "Looks the same on all",
+        "Has a badge, maybe",
+        "Schools may require it",
+        "Soldiers wear it",
+        "Team outfit"
+      ]
+    },
+    {
+      "answer": "pigeon",
+      "category": "animals",
+      "acceptedAnswers": [
+        "pigeons"
+      ],
+      "clues": [
+        "Bobs its head",
+        "Struts around town",
+        "Coos softly",
+        "Fed in the park",
+        "Can find its way home",
+        "Carried wartime messages"
+      ]
+    },
+    {
+      "answer": "pork",
+      "category": "food",
+      "acceptedAnswers": [
+        "pork"
+      ],
+      "clues": [
+        "Can be pulled",
+        "Comes in chops",
+        "Roasts to crackling",
+        "Kosher diets avoid it",
+        "The other white meat",
+        "From a pig"
+      ]
+    },
+    {
+      "answer": "automobile",
+      "category": "objects",
+      "acceptedAnswers": [
+        "automobiles",
+        "car",
+        "cars"
+      ],
+      "clues": [
+        "Has a hood",
+        "Needs insurance",
+        "Can be rented",
+        "Model T, for one",
+        "Kept in a garage",
+        "Four wheels, one engine"
+      ]
+    },
+    {
+      "answer": "python",
+      "category": "animals",
+      "acceptedAnswers": [
+        "pythons"
+      ],
+      "clues": [
+        "Coils up",
+        "Sheds its skin",
+        "Swallows prey whole",
+        "Lays eggs, unlike boas",
+        "Invades the Everglades",
+        "Giant squeezing snake"
+      ]
+    },
+    {
+      "answer": "current",
+      "category": "science",
+      "acceptedAnswers": [
+        "currents"
+      ],
+      "clues": [
+        "Flows",
+        "Can be direct",
+        "Needs a closed loop",
+        "Measured in amperes",
+        "Edison and Tesla's war",
+        "Electricity on the move"
+      ]
+    },
+    {
+      "answer": "alcohol",
+      "category": "food",
+      "acceptedAnswers": [
+        "liquor"
+      ],
+      "clues": [
+        "Loosens tongues",
+        "Has a proof",
+        "Some ages in barrels",
+        "Prohibition banned it",
+        "Served at a bar",
+        "Wine, beer or spirits"
+      ]
+    },
+    {
+      "answer": "county",
+      "category": "places",
+      "acceptedAnswers": [
+        "counties"
+      ],
+      "clues": [
+        "Has borders",
+        "Run by a council",
+        "Has its own cricket team",
+        "Often ends in -shire",
+        "Ireland has 32",
+        "Kent or Cornwall"
+      ]
+    },
+    {
+      "answer": "hour",
+      "category": "culture",
+      "acceptedAnswers": [
+        "hours"
+      ],
+      "clues": [
+        "Can be happy",
+        "Might be the eleventh",
+        "Rush one is busy",
+        "Short hand marks it",
+        "A day holds 24",
+        "Sixty minutes long"
+      ]
+    },
+    {
+      "answer": "clock",
+      "category": "objects",
+      "acceptedAnswers": [
+        "clocks"
+      ],
+      "clues": [
+        "Has a face",
+        "Can be punched",
+        "Runs without legs",
+        "Ticks away",
+        "Hook's croc swallowed one",
+        "Tells the time"
+      ]
+    },
+    {
+      "answer": "trip",
+      "category": "activities",
+      "acceptedAnswers": [
+        "trips"
+      ],
+      "clues": [
+        "Can be round",
+        "Needs packing",
+        "Field kind is for school",
+        "Planned with an itinerary",
+        "Bon voyage!",
+        "A journey away and back"
+      ]
+    },
+    {
+      "answer": "plug",
+      "category": "objects",
+      "acceptedAnswers": [
+        "plugs",
+        "stopper"
+      ],
+      "clues": [
+        "Fills a gap",
+        "Can be pulled",
+        "Often rubber",
+        "Stops a leak",
+        "On a chain by the tap",
+        "Keeps water in the sink"
+      ]
+    },
+    {
+      "answer": "snail",
+      "category": "animals",
+      "acceptedAnswers": [
+        "snails"
+      ],
+      "clues": [
+        "Takes its time",
+        "Leaves a trail",
+        "Garden pest",
+        "Eyes on stalks",
+        "Carries its house",
+        "Escargot in France"
+      ]
+    },
+    {
+      "answer": "corn",
+      "category": "plants",
+      "acceptedAnswers": [
+        "maize"
+      ],
+      "clues": [
+        "Grows in rows",
+        "Has ears",
+        "Tassels on top",
+        "Fed to cattle",
+        "Popped at the cinema",
+        "Eaten off the cob"
+      ]
+    },
+    {
+      "answer": "sky",
+      "category": "nature",
+      "acceptedAnswers": [
+        "skies"
+      ],
+      "clues": [
+        "Changes color",
+        "Can be overcast",
+        "Scraped by towers",
+        "Home of the clouds",
+        "The limit, they say",
+        "Blue on a clear day"
+      ]
+    },
+    {
+      "answer": "tin",
+      "category": "materials",
+      "acceptedAnswers": [
+        "tin"
+      ],
+      "clues": [
+        "Malleable",
+        "Resists corrosion",
+        "Mostly what pewter is",
+        "Copper's partner in bronze",
+        "Element number 50",
+        "Symbol: Sn"
+      ]
+    },
+    {
+      "answer": "bread",
+      "category": "food",
+      "acceptedAnswers": [
+        "breads"
+      ],
+      "clues": [
+        "Can be broken",
+        "Kneaded first",
+        "Has a crust",
+        "Our daily one, in prayer",
+        "Comes in loaves",
+        "Toast starts as this"
+      ]
+    },
+    {
+      "answer": "lip",
+      "category": "body",
+      "acceptedAnswers": [
+        "lips"
+      ],
+      "clues": [
+        "Can be bitten",
+        "Gets chapped",
+        "Read by some deaf people",
+        "Balm soothes it",
+        "Stiff upper one",
+        "Frames your mouth"
+      ]
+    },
+    {
+      "answer": "pleasure",
+      "category": "emotions",
+      "acceptedAnswers": [
+        "pleasures"
+      ],
+      "clues": [
+        "Sought by many",
+        "Hedonists chase it",
+        "Can be guilty",
+        "Pain's opposite",
+        "Don't mix with business",
+        "All mine, says the host"
+      ]
+    },
+    {
+      "answer": "wire",
+      "category": "objects",
+      "acceptedAnswers": [
+        "wires"
+      ],
+      "clues": [
+        "Bends easily",
+        "Can be live",
+        "Drawn through a die",
+        "Coat hangers use it",
+        "Barbed on a farm",
+        "Thin metal strand"
+      ]
+    },
+    {
+      "answer": "student",
+      "category": "people",
+      "acceptedAnswers": [
+        "students",
+        "pupil",
+        "pupils"
+      ],
+      "clues": [
+        "Takes notes",
+        "Often in debt",
+        "Lives on noodles",
+        "Pulls all-nighters",
+        "Sits exams",
+        "Enrolled to learn"
+      ]
+    },
+    {
+      "answer": "worm",
+      "category": "animals",
+      "acceptedAnswers": [
+        "worms"
+      ],
+      "clues": [
+        "Wriggles",
+        "Burrows",
+        "Surfaces after rain",
+        "Bait on a hook",
+        "Early birds catch it",
+        "Found in a bad apple"
+      ]
+    },
+    {
+      "answer": "butter",
+      "category": "food",
+      "acceptedAnswers": [
+        "butter"
+      ],
+      "clues": [
+        "Melts",
+        "Salted or unsalted",
+        "Comes in sticks",
+        "Spread on toast",
+        "Churned from cream",
+        "Margarine's rival"
+      ]
+    },
+    {
+      "answer": "boat",
+      "category": "objects",
+      "acceptedAnswers": [
+        "boats"
+      ],
+      "clues": [
+        "Has a bow",
+        "Don't rock it",
+        "Easy to miss",
+        "Tied at a dock",
+        "Has oars or a motor",
+        "Small vessel on water"
+      ]
+    },
+    {
+      "answer": "cup",
+      "category": "objects",
+      "acceptedAnswers": [
+        "cups"
+      ],
+      "clues": [
+        "Has a handle",
+        "Can be chipped",
+        "A measure in recipes",
+        "Paper ones at parties",
+        "Sits on a saucer",
+        "Holds your tea"
+      ]
+    },
+    {
+      "answer": "frog",
+      "category": "animals",
+      "acceptedAnswers": [
+        "frogs"
+      ],
+      "clues": [
+        "Leaps",
+        "Lives on land and water",
+        "Starts as a tadpole",
+        "Lily pad lounger",
+        "Kissed in fairy tales",
+        "Kermit is one"
+      ]
+    },
+    {
+      "answer": "sea",
+      "category": "nature",
+      "acceptedAnswers": [
+        "seas"
+      ],
+      "clues": [
+        "Can be rough",
+        "Tastes salty",
+        "Pulled by the moon",
+        "Mediterranean, for one",
+        "Sailors put out to it",
+        "Smaller than an ocean"
+      ]
+    },
+    {
+      "answer": "rubber",
+      "category": "materials",
+      "acceptedAnswers": [
+        "rubber"
+      ],
+      "clues": [
+        "Stretches",
+        "Bounces back",
+        "Tapped from trees",
+        "Goodyear vulcanized it",
+        "Tires are made of it",
+        "Bands and ducks"
+      ]
+    },
+    {
+      "answer": "flour",
+      "category": "food",
+      "acceptedAnswers": [
+        "flours"
+      ],
+      "clues": [
+        "Fine and white",
+        "Gets sifted",
+        "Milled from grain",
+        "Self-raising, say",
+        "Base of dough",
+        "Sounds like a bloom"
+      ]
+    },
+    {
+      "answer": "knee",
+      "category": "body",
+      "acceptedAnswers": [
+        "knees"
+      ],
+      "clues": [
+        "Can be weak",
+        "Bends only one way",
+        "Skinned in a fall",
+        "Has a cap",
+        "Proposals start on one",
+        "Midway down the leg"
+      ]
+    },
+    {
+      "answer": "rage",
+      "category": "emotions",
+      "acceptedAnswers": [
+        "rages"
+      ],
+      "clues": [
+        "Can be blind",
+        "Burns hot",
+        "Drivers can feel it",
+        "Fuels a tantrum",
+        "Hulk runs on it",
+        "Anger boiled over"
+      ]
+    },
+    {
+      "answer": "boot",
+      "category": "objects",
+      "acceptedAnswers": [
+        "boots"
+      ],
+      "clues": [
+        "Has a tongue",
+        "Laced up",
+        "Pulled on by straps",
+        "Wellington is one",
+        "Worn by cowboys",
+        "Covers foot and calf"
+      ]
+    },
+    {
+      "answer": "lion",
+      "category": "animals",
+      "acceptedAnswers": [
+        "lions"
+      ],
+      "clues": [
+        "Proud family man",
+        "Sleeps most of the day",
+        "Lives on the savanna",
+        "Big cat that roars",
+        "Has a shaggy mane",
+        "King of the jungle"
+      ]
+    },
+    {
+      "answer": "bean",
+      "category": "food",
+      "acceptedAnswers": [
+        "beans"
+      ],
+      "clues": [
+        "Can be baked",
+        "Grows in a pod",
+        "Rich in protein",
+        "Kidney or pinto",
+        "Jack swapped a cow for some",
+        "Often in chili"
+      ]
+    },
+    {
+      "answer": "employee",
+      "category": "people",
+      "acceptedAnswers": [
+        "employees"
+      ],
+      "clues": [
+        "Has a boss",
+        "Clocks in",
+        "Gets a payslip",
+        "Has a staff ID",
+        "Of the month, perhaps",
+        "Hired to do a job"
+      ]
+    }
+  ]
+}

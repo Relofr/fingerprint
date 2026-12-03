@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import type { CopyStatus } from '@/composables/useDailyGame'
+import type { CopyStatus } from '@/composables/useGame'
 import type { GameStatus } from '@/types/game'
 
 defineProps<{
@@ -9,8 +9,6 @@ defineProps<{
   scoreLabel: string
   shareText: string
   copyStatus: CopyStatus
-  /** Show the testing-only "Next puzzle" button. */
-  canSkipToNext: boolean
 }>()
 
 const emit = defineEmits<{
@@ -60,19 +58,12 @@ defineExpose({ focus: () => heading.value?.focus() })
     <div class="flex w-full max-w-sm flex-col gap-2 sm:flex-row">
       <button
         type="button"
-        class="w-full rounded-full px-5 py-3 font-semibold transition motion-reduce:transition-none sm:flex-1"
-        :class="
-          canSkipToNext
-            ? 'bg-button hover:bg-button-hover'
-            : 'bg-accent text-accent-ink hover:brightness-110'
-        "
+        class="w-full rounded-full bg-button px-5 py-3 font-semibold transition hover:bg-button-hover motion-reduce:transition-none sm:flex-1"
         @click="emit('copy')"
       >
         {{ copyStatus === 'copied' ? 'Copied ✓' : 'Copy result' }}
       </button>
-      <!-- TESTING AID: see ALLOW_SKIP_TO_NEXT_PUZZLE in constants/daily.ts. -->
       <button
-        v-if="canSkipToNext"
         type="button"
         class="w-full rounded-full bg-accent px-5 py-3 font-semibold text-accent-ink transition hover:brightness-110 motion-reduce:transition-none sm:flex-1"
         @click="emit('next')"

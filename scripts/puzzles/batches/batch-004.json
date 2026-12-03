@@ -1,0 +1,767 @@
+{
+  "batch": 4,
+  "reviewed": false,
+  "puzzles": [
+    {
+      "answer": "tape",
+      "category": "objects",
+      "acceptedAnswers": [
+        "tapes"
+      ],
+      "clues": [
+        "Comes in rolls",
+        "Hard to find the end",
+        "Holds posters on walls",
+        "Ripped off with teeth",
+        "Seals a moving box",
+        "Duct, masking or Scotch"
+      ]
+    },
+    {
+      "answer": "wolf",
+      "category": "animals",
+      "acceptedAnswers": [
+        "wolves"
+      ],
+      "clues": [
+        "Lives in a family",
+        "Hunts as a team",
+        "Ancestor of a pet",
+        "Grey or timber",
+        "Cried by a shepherd boy",
+        "Big and bad in fairy tales"
+      ]
+    },
+    {
+      "answer": "banana",
+      "category": "plants",
+      "acceptedAnswers": [
+        "bananas"
+      ],
+      "clues": [
+        "Grows in bunches",
+        "Starts out green",
+        "Comes in hands",
+        "Not really a tree",
+        "Cartoon slipping hazard",
+        "Long, yellow and peeled"
+      ]
+    },
+    {
+      "answer": "fortune",
+      "category": "science",
+      "acceptedAnswers": [
+        "fortunes"
+      ],
+      "clues": [
+        "Can turn overnight",
+        "Favors the bold",
+        "Spins on a wheel",
+        "Read in tea leaves",
+        "A teller at the fair",
+        "Tucked in a cookie"
+      ]
+    },
+    {
+      "answer": "cardboard",
+      "category": "materials",
+      "acceptedAnswers": [
+        "cardboard"
+      ],
+      "clues": [
+        "Gets flattened",
+        "Has a wavy core",
+        "Goes soggy in rain",
+        "Recycled every week",
+        "Kids build forts of it",
+        "Moving boxes are made of it"
+      ]
+    },
+    {
+      "answer": "potato",
+      "category": "food",
+      "acceptedAnswers": [
+        "potatoes",
+        "spud",
+        "spuds"
+      ],
+      "clues": [
+        "Has eyes",
+        "Grows underground",
+        "Lazy on a couch",
+        "Irish famine crop",
+        "Mashed, baked or fried",
+        "Source of chips and fries"
+      ]
+    },
+    {
+      "answer": "minute",
+      "category": "culture",
+      "acceptedAnswers": [
+        "minutes"
+      ],
+      "clues": [
+        "Over quickly",
+        "Has a hand on the clock",
+        "Just wait one!",
+        "A degree has sixty",
+        "1,440 in a day",
+        "Sixty seconds long"
+      ]
+    },
+    {
+      "answer": "ear",
+      "category": "body",
+      "acceptedAnswers": [
+        "ears"
+      ],
+      "clues": [
+        "Comes in pairs",
+        "Can be pierced",
+        "Lent to a friend",
+        "Has a drum",
+        "Van Gogh cut his",
+        "Hears you"
+      ]
+    },
+    {
+      "answer": "mood",
+      "category": "emotions",
+      "acceptedAnswers": [
+        "moods"
+      ],
+      "clues": [
+        "Changes like weather",
+        "Set by candlelight",
+        "Can be killed",
+        "Swings back and forth",
+        "Shown by a ring",
+        "How you feel right now"
+      ]
+    },
+    {
+      "answer": "exercise",
+      "category": "activities",
+      "acceptedAnswers": [
+        "exercises",
+        "workout"
+      ],
+      "clues": [
+        "Hurts a little",
+        "Done in reps",
+        "Gets the heart pumping",
+        "Burns calories",
+        "Gym routine",
+        "Keeps you fit"
+      ]
+    },
+    {
+      "answer": "shop",
+      "category": "objects",
+      "acceptedAnswers": [
+        "shops",
+        "store",
+        "stores"
+      ],
+      "clues": [
+        "Has opening hours",
+        "Dresses its windows",
+        "Bell rings on the door",
+        "Mom-and-pop sort",
+        "No place for a bull",
+        "Retail spot on Main Street"
+      ]
+    },
+    {
+      "answer": "aardvark",
+      "category": "animals",
+      "acceptedAnswers": [
+        "aardvarks"
+      ],
+      "clues": [
+        "Comes out at night",
+        "Digs fast",
+        "Long sticky tongue",
+        "Name means earth pig",
+        "Termite eater of Africa",
+        "First animal alphabetically"
+      ]
+    },
+    {
+      "answer": "soup",
+      "category": "food",
+      "acceptedAnswers": [
+        "soups"
+      ],
+      "clues": [
+        "Can be served cold",
+        "Ladled out",
+        "Good for a cold",
+        "Warhol painted its cans",
+        "Chicken noodle, for one",
+        "Slurped from a bowl"
+      ]
+    },
+    {
+      "answer": "son",
+      "category": "people",
+      "acceptedAnswers": [
+        "sons"
+      ],
+      "clues": [
+        "Often named after someone",
+        "Junior, perhaps",
+        "Prodigal one came home",
+        "Ends many surnames",
+        "A brother to his sister",
+        "Boy to his parents"
+      ]
+    },
+    {
+      "answer": "button",
+      "category": "objects",
+      "acceptedAnswers": [
+        "buttons"
+      ],
+      "clues": [
+        "Can be pushed",
+        "Cute as one",
+        "Has two or four holes",
+        "Sewn on",
+        "Fits through a slit",
+        "Fastens a shirt"
+      ]
+    },
+    {
+      "answer": "acorn",
+      "category": "plants",
+      "acceptedAnswers": [
+        "acorns"
+      ],
+      "clues": [
+        "Small beginning",
+        "Wears a cap",
+        "Hidden for winter",
+        "Squirrel's stash",
+        "Mighty tree's start",
+        "Falls from an oak"
+      ]
+    },
+    {
+      "answer": "coast",
+      "category": "nature",
+      "acceptedAnswers": [
+        "coasts",
+        "coastline"
+      ],
+      "clues": [
+        "Always on the edge",
+        "Clear when it's safe",
+        "Eroded by waves",
+        "East or West, in the US",
+        "Lighthouses dot it",
+        "Where land meets sea"
+      ]
+    },
+    {
+      "answer": "gasoline",
+      "category": "materials",
+      "acceptedAnswers": [
+        "gas",
+        "petrol"
+      ],
+      "clues": [
+        "Strong smell",
+        "Easily lit",
+        "Rated by octane",
+        "Unleaded or premium",
+        "Pumped by the gallon",
+        "Fills a car's tank"
+      ]
+    },
+    {
+      "answer": "tomato",
+      "category": "food",
+      "acceptedAnswers": [
+        "tomatoes"
+      ],
+      "clues": [
+        "Turns red",
+        "Grows on a vine",
+        "Thrown at bad shows",
+        "Botanically a fruit",
+        "Base of ketchup",
+        "Sliced on burgers"
+      ]
+    },
+    {
+      "answer": "pen",
+      "category": "objects",
+      "acceptedAnswers": [
+        "pens"
+      ],
+      "clues": [
+        "Can be clicked",
+        "Runs dry",
+        "Chewed in class",
+        "Has a cap",
+        "Mightier than the sword",
+        "Writes in ink"
+      ]
+    },
+    {
+      "answer": "shelf",
+      "category": "objects",
+      "acceptedAnswers": [
+        "shelves"
+      ],
+      "clues": [
+        "Holds things up",
+        "Gathers dust",
+        "Held by brackets",
+        "Store-bought means off it",
+        "An elf sits on it",
+        "Books line it"
+      ]
+    },
+    {
+      "answer": "feedback",
+      "category": "science",
+      "acceptedAnswers": [
+        "feedback"
+      ],
+      "clues": [
+        "Comes back around",
+        "Positive or negative",
+        "Works in loops",
+        "Keeps a thermostat steady",
+        "Mic too near a speaker",
+        "Squeal from an amp"
+      ]
+    },
+    {
+      "answer": "cabbage",
+      "category": "food",
+      "acceptedAnswers": [
+        "cabbages"
+      ],
+      "clues": [
+        "Has many layers",
+        "Grows a head",
+        "Comes red or green",
+        "Savoy or napa",
+        "Fermented into sauerkraut",
+        "Shredded in coleslaw"
+      ]
+    },
+    {
+      "answer": "chest",
+      "category": "body",
+      "acceptedAnswers": [
+        "chests"
+      ],
+      "clues": [
+        "Puffed out with pride",
+        "Get things off it",
+        "Hides your heart",
+        "Ribs guard it",
+        "Pressed in CPR",
+        "Gorillas beat theirs"
+      ]
+    },
+    {
+      "answer": "terror",
+      "category": "emotions",
+      "acceptedAnswers": [
+        "terrors"
+      ],
+      "clues": [
+        "Can freeze you",
+        "Strikes suddenly",
+        "Grips the heart",
+        "Kids get night ones",
+        "Reigned in 1790s France",
+        "Fear at its peak"
+      ]
+    },
+    {
+      "answer": "garden",
+      "category": "objects",
+      "acceptedAnswers": [
+        "gardens"
+      ],
+      "clues": [
+        "Needs patience",
+        "Has beds",
+        "Needs weeding",
+        "Eden was one",
+        "Gnomes stand in it",
+        "Plot for growing veggies"
+      ]
+    },
+    {
+      "answer": "goldfish",
+      "category": "animals",
+      "acceptedAnswers": [
+        "goldfishes"
+      ],
+      "clues": [
+        "Won at fairs",
+        "Fed with flakes",
+        "Can outgrow its home",
+        "Called forgetful, unfairly",
+        "Kept in a glass bowl",
+        "Small orange pet carp"
+      ]
+    },
+    {
+      "answer": "carrot",
+      "category": "plants",
+      "acceptedAnswers": [
+        "carrots"
+      ],
+      "clues": [
+        "Dangled as a reward",
+        "Grows underground",
+        "Has feathery tops",
+        "Said to help eyesight",
+        "Snowman's nose",
+        "Bugs Bunny munches it"
+      ]
+    },
+    {
+      "answer": "mountain",
+      "category": "nature",
+      "acceptedAnswers": [
+        "mountains"
+      ],
+      "clues": [
+        "Made from a molehill",
+        "Has a peak",
+        "Air thins up top",
+        "Capped with snow",
+        "Climbers summit it",
+        "Everest is the highest"
+      ]
+    },
+    {
+      "answer": "map",
+      "category": "objects",
+      "acceptedAnswers": [
+        "maps"
+      ],
+      "clues": [
+        "Shows the way",
+        "Hard to refold",
+        "Has a legend",
+        "Drawn to scale",
+        "X marks the spot",
+        "Atlas page"
+      ]
+    },
+    {
+      "answer": "decision",
+      "category": "activities",
+      "acceptedAnswers": [
+        "decisions"
+      ],
+      "clues": [
+        "Can be split",
+        "Weighed carefully",
+        "Coin toss settles it",
+        "Made at a crossroads",
+        "Judges hand it down",
+        "Making up your mind"
+      ]
+    },
+    {
+      "answer": "stick",
+      "category": "objects",
+      "acceptedAnswers": [
+        "sticks"
+      ],
+      "clues": [
+        "Short end is bad news",
+        "Paired with a carrot",
+        "Rubbed to make fire",
+        "Walking aid",
+        "Fetched by a dog",
+        "Small piece of a branch"
+      ]
+    },
+    {
+      "answer": "cookie",
+      "category": "food",
+      "acceptedAnswers": [
+        "cookies",
+        "biscuit",
+        "biscuits"
+      ],
+      "clues": [
+        "Kept in a jar",
+        "Can crumble",
+        "Left out for Santa",
+        "A blue monster's love",
+        "Dunked in milk",
+        "Chocolate chip treat"
+      ]
+    },
+    {
+      "answer": "tank",
+      "category": "objects",
+      "acceptedAnswers": [
+        "tanks"
+      ],
+      "clues": [
+        "Built tough",
+        "Rolls on tracks",
+        "First seen in WWI",
+        "Has a turret",
+        "Armored and heavy",
+        "Fires shells on land"
+      ]
+    },
+    {
+      "answer": "beach",
+      "category": "nature",
+      "acceptedAnswers": [
+        "beaches"
+      ],
+      "clues": [
+        "Crowded in summer",
+        "Changes with the tide",
+        "Towels and sunscreen",
+        "Shells wash up here",
+        "Sandcastle site",
+        "Sand by the sea"
+      ]
+    },
+    {
+      "answer": "gum",
+      "category": "food",
+      "acceptedAnswers": [
+        "chewing gum"
+      ],
+      "clues": [
+        "Loses flavor over time",
+        "Comes in sticks",
+        "Stuck under desks",
+        "Sale banned in Singapore",
+        "Blown into bubbles",
+        "Chewed but not swallowed"
+      ]
+    },
+    {
+      "answer": "computer",
+      "category": "objects",
+      "acceptedAnswers": [
+        "computers"
+      ],
+      "clues": [
+        "Has a memory",
+        "Can crash",
+        "Gets viruses",
+        "Has a motherboard",
+        "Mouse and keyboard",
+        "Laptop or desktop"
+      ]
+    },
+    {
+      "answer": "throat",
+      "category": "body",
+      "acceptedAnswers": [
+        "throats"
+      ],
+      "clues": [
+        "Can be cleared",
+        "A frog gets in it",
+        "Lump forms in it",
+        "Sore with a cold",
+        "Lozenges soothe it",
+        "Food goes down it"
+      ]
+    },
+    {
+      "answer": "park",
+      "category": "places",
+      "acceptedAnswers": [
+        "parks"
+      ],
+      "clues": [
+        "Open to all",
+        "Has rangers",
+        "Trails and campsites",
+        "Protected land",
+        "National ones in the US",
+        "Yellowstone, for one"
+      ]
+    },
+    {
+      "answer": "artist",
+      "category": "people",
+      "acceptedAnswers": [
+        "artists"
+      ],
+      "clues": [
+        "Has a vision",
+        "Often starving",
+        "Has a muse",
+        "Works in a studio",
+        "Signs the canvas",
+        "Picasso or Kahlo"
+      ]
+    },
+    {
+      "answer": "month",
+      "category": "culture",
+      "acceptedAnswers": [
+        "months"
+      ],
+      "clues": [
+        "Rent is due each one",
+        "About one moon cycle",
+        "Starts on the first",
+        "Has 28 to 31 days",
+        "February is the shortest",
+        "Twelve make a year"
+      ]
+    },
+    {
+      "answer": "pipe",
+      "category": "objects",
+      "acceptedAnswers": [
+        "pipes"
+      ],
+      "clues": [
+        "Has a bowl",
+        "Packed and lit",
+        "Briar or meerschaum",
+        "Magritte: this is not one",
+        "Sherlock's trademark",
+        "Smoked with tobacco"
+      ]
+    },
+    {
+      "answer": "penguin",
+      "category": "animals",
+      "acceptedAnswers": [
+        "penguins"
+      ],
+      "clues": [
+        "Always formally dressed",
+        "Waddles",
+        "Flies only underwater",
+        "Huddles for warmth",
+        "Emperor is the largest",
+        "Antarctic seabird"
+      ]
+    },
+    {
+      "answer": "ham",
+      "category": "food",
+      "acceptedAnswers": [
+        "hams"
+      ],
+      "clues": [
+        "Can be cured",
+        "Sliced thin for lunch",
+        "Glazed with honey",
+        "Easter centerpiece",
+        "Green, says Dr. Seuss",
+        "Pork leg cut"
+      ]
+    },
+    {
+      "answer": "elevator",
+      "category": "objects",
+      "acceptedAnswers": [
+        "elevators",
+        "lift",
+        "lifts"
+      ],
+      "clues": [
+        "Has ups and downs",
+        "Small talk happens here",
+        "Known for bland music",
+        "A pitch is named for it",
+        "Rides up a shaft",
+        "Press a floor button"
+      ]
+    },
+    {
+      "answer": "wombat",
+      "category": "animals",
+      "acceptedAnswers": [
+        "wombats"
+      ],
+      "clues": [
+        "Lives underground",
+        "Built like a barrel",
+        "Pouch faces backward",
+        "Cube-shaped droppings",
+        "Native to Australia",
+        "Koala's chunky cousin"
+      ]
+    },
+    {
+      "answer": "kernel",
+      "category": "plants",
+      "acceptedAnswers": [
+        "kernels"
+      ],
+      "clues": [
+        "Inside job",
+        "Hidden in a shell",
+        "Comes with some truth",
+        "Lines a corn cob",
+        "Pops in hot oil",
+        "Seed's edible core"
+      ]
+    },
+    {
+      "answer": "nest",
+      "category": "nature",
+      "acceptedAnswers": [
+        "nests"
+      ],
+      "clues": [
+        "Built bit by bit",
+        "Home for the young",
+        "Empty once kids go",
+        "Lined with feathers",
+        "Woven from twigs",
+        "Eggs hatch here"
+      ]
+    },
+    {
+      "answer": "teacher",
+      "category": "people",
+      "acceptedAnswers": [
+        "teachers"
+      ],
+      "clues": [
+        "Knows the answers",
+        "Marks in red ink",
+        "Has summers off",
+        "Gets an apple",
+        "Stands at the blackboard",
+        "Runs a classroom"
+      ]
+    },
+    {
+      "answer": "lung",
+      "category": "body",
+      "acceptedAnswers": [
+        "lungs"
+      ],
+      "clues": [
+        "Has a capacity",
+        "Spongy inside",
+        "The left one is smaller",
+        "Harmed by smoking",
+        "Full of alveoli",
+        "Fills when you inhale"
+      ]
+    }
+  ]
+}

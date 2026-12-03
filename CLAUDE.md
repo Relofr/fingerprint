@@ -2,7 +2,7 @@
 
 ## Product Vision
 
-Fingerprint is a small, daily word guessing game. The player is shown progressively
+Fingerprint is a small word guessing game. The player is shown progressively
 revealing clues and has six attempts to identify one secret word. The experience
 must feel quick, readable, accessible, and easy to share.
 
@@ -10,32 +10,38 @@ Primary objectives:
 
 - Understand the game in less than 10 seconds.
 - Complete a puzzle in 1-3 minutes.
-- Focus on gameplay polish before backend services or automated puzzle generation.
 - Keep no-account progress in LocalStorage.
 
 ## Phase 1 Scope
 
 Build a polished, functional prototype with:
 
-- A curated local set of 20-30 puzzles.
+- A pre-generated puzzle database (`src/data/puzzles.json`; currently 200 puzzles from
+  batches 001-004, saved without the separate AI review; target 1,000): answers
+  chosen from Princeton WordNet across 14 categories, clues written and separately
+  reviewed by AI following `docs/puzzles.md`. Every page load (and every
+  "Next puzzle") picks a random puzzle, skipping recently played answers. No
+  external dictionary or AI calls happen during play. See `docs/puzzles.md` for
+  the generation, review, and editing workflow (`npm run puzzles -- <command>`).
 - One visible clue when play begins.
 - One additional clue after each incorrect guess.
 - Six guesses maximum.
-- Correct and incorrect guess feedback.
+- Correct and incorrect guess feedback, including a hot-and-cold temperature
+  (Freezing, Cold, Cool, Warm, Hot, Burning) on each incorrect guess showing how
+  close in meaning it is to the answer. Ratings are precomputed offline with a local
+  embedding model and calibrated per answer; see `docs/relatedness.md`
+  (`npm run relatedness -- <command>`). The game only downloads the current
+  puzzle's rating file (`public/relatedness/<id>.bin`) and never runs the model.
 - Duplicate, empty, and non-word guesses that do not consume attempts.
 - Case-insensitive answer matching.
 - Alternative accepted answers.
 - A complete reveal on win or loss.
-- One daily puzzle, the same for everyone on a given local date. Puzzles are
-  played in a seeded shuffled order (reshuffled each full cycle) starting from
-  `DAILY_EPOCH`; the public number is the day count, never the puzzle id.
-  The next puzzle loads at local midnight. For testing, `ALLOW_SKIP_TO_NEXT_PUZZLE`
-  shows a "Next puzzle" button after finishing; turn it off before launch.
+- A "Next puzzle" button after finishing that builds a new puzzle.
 - Responsive clue cards, keyboard submission, and light/dark styling.
 - A basic, spoiler-free result copy action.
 
 Defer streak/long-term statistics, authentication,
-Firebase, automated puzzle generation, ads, timers, currencies,
+Firebase, ads, timers, currencies,
 leaderboards, and other future integrations unless the implementation phase
 is explicitly expanded.
 
@@ -51,10 +57,10 @@ is explicitly expanded.
   or revealed clues.
 - Guesses need at least 3 letters (spaces and hyphens not counted); shorter
   guesses are rejected without consuming an attempt.
-- Guesses must be real words. Each word is checked against the bundled word list
-  first, then the Datamuse API (exact match with a definition required). Non-words
-  are rejected without consuming an attempt. Puzzle answers and accepted forms
-  are always valid. If Datamuse is unreachable, the word is allowed.
+- Guesses must be real words, checked against the bundled guess dictionary
+  (`src/data/dictionary/words.txt`: WordNet lemmas, SCOWL word forms, and every
+  answer; far larger than the 1,000 answers). Non-words are rejected without
+  consuming an attempt. Puzzle answers and accepted forms are always valid.
 - Guess matching is trimmed and case-insensitive.
 - A guess is a win when it matches the primary answer or an accepted answer.
 - A win immediately ends play and reveals all remaining clues.
@@ -72,6 +78,9 @@ is explicitly expanded.
   | Unsolved | X/6 |
 
 - Scoring values and attempt limits come from centralized constants.
+- An incorrect guess carries its precomputed temperature, or none when no rating
+  exists (never cold by default). Temperatures never affect outcomes, attempts,
+  or clue reveals.
 
 ## Proposed Architecture
 
@@ -94,7 +103,12 @@ Responsibilities:
 
 - `types/`: Puzzle, game state, status, statistics, and result types.
 - `constants/`: attempt limits, initial clue count, storage keys, and scoring.
-- `data/puzzles.ts`: manually curated puzzles and accepted answers.
+- `data/puzzles.json` + `data/puzzleDatabase.ts`: the puzzle database and its loader/picker.
+- `data/dictionary/`: the bundled guess dictionary and its loader (word -> stable index).
+- `data/relatedness.ts` + `logic/relatedness.ts`: loading, decoding, and looking up
+  per-puzzle temperature ratings (shared with the generator in `scripts/relatedness/`).
+- `logic/puzzleRules.ts`: text normalization and `validatePuzzle`, shared with the
+  generation tooling in `scripts/puzzles/`.
 - `logic/game.ts`: pure guess validation, reveal calculation, win/loss checks,
   score calculation, and normalized guess matching.
 - `storage/`: LocalStorage reads/writes and serialized state versioning.
@@ -113,22 +127,25 @@ Use a strongly typed state close to:
 interface GameState {
   puzzleId: string
   guesses: string[]
+  ratings: GuessRating[] // temperature per guess, aligned with guesses
   revealedClues: number
   status: 'playing' | 'won' | 'lost'
 }
 ```
 
-Daily state is saved per local date. Persistence should be
-added through the same storage module rather than embedded in components.
+Game state lives in memory; a reload starts a new puzzle. LocalStorage holds
+only the theme choice and recent answers, through the `storage/` modules
+rather than in components.
 
 ## Puzzle Data
 
-Use familiar everyday answers and six clues ordered from least to most
+Puzzles are written and reviewed following the writing and review guides in
+`docs/puzzles.md`, which expand these rules; keep the two in line. Use familiar everyday answers and six clues ordered from least to most
 revealing. Clue 1 (the only one visible at start) should plausibly fit many
 answers. Clues 2-3 narrow the category, clue 4 is a specific property, and
 clues 5-6 are near-giveaways. Never put a strong association (a famous
-character, a defining feature) before a weaker one. Keep clues to about 18
-characters so each fits on one line.
+character, a defining feature) before a weaker one. Keep clues within
+`MAX_CLUE_LENGTH` (30 characters) so each fits on one line.
 
 Avoid clue words that are spelling derivatives or direct variants of the answer
 when that would eliminate the challenge.
@@ -174,7 +191,7 @@ when that would eliminate the challenge.
      storage key conventions, and normalized comparison behavior.
 
 3. Add puzzle data.
-   - Create 20-30 manually curated puzzles.
+   - Generate the 1,000-puzzle database with the workflow in `docs/puzzles.md`.
    - Validate that every puzzle has six clues and at least one accepted answer.
 
 4. Implement pure game logic.
@@ -187,11 +204,10 @@ when that would eliminate the challenge.
    - Render the active puzzle and clue cards.
    - Support guess submission and keyboard focus.
    - Show remaining attempts, guess history, feedback, and completion state.
-   - Load the next daily puzzle at local midnight (testing: Next puzzle button).
+   - Show loading and error states while a puzzle is built; Next puzzle builds another.
 
 6. Add initial persistence.
-   - Persist active in-progress and completed daily state if required for
-     prototype refresh recovery.
+   - Persist the theme and recent answers; games themselves are not resumed.
    - Isolate storage behind a typed module.
 
 7. Add focused logic tests.
@@ -211,10 +227,10 @@ when that would eliminate the challenge.
 The following details are not fully specified and may materially affect the
 prototype:
 
-1. Resolved: daily mode replaced practice mode (one shuffled puzzle per day).
+1. Resolved: puzzles come from the pre-generated database, picked at random per page load (daily mode removed).
 2. For a win before all six guesses, all remaining clue cards should become
    visible immediately, including the initially hidden clues.
-3. Resolved: today's game (in progress or completed) is persisted per date.
+3. Resolved: games are not persisted; a reload starts a new puzzle.
 4. The share sheet format is a Phase 2 feature; Phase 1 should only include a
    simple copy-result action once that is unambiguous.
 5. The project template currently lacks Tailwind CSS and Vitest, even though

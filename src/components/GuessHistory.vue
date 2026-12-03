@@ -1,13 +1,23 @@
 <script setup lang="ts">
-import type { GameStatus } from '@/types/game'
+import GuessChip, { type ChipTone } from '@/components/GuessChip.vue'
+import { chipTemperature } from '@/constants/relatedness'
+import type { GameStatus, GuessRating } from '@/types/game'
 
 const props = defineProps<{
   guesses: readonly string[]
+  /** Aligned with `guesses`; missing or null entries show no temperature. */
+  ratings: readonly GuessRating[]
   status: GameStatus
 }>()
 
 function isWinning(index: number): boolean {
   return props.status === 'won' && index === props.guesses.length - 1
+}
+
+function toneOf(index: number): ChipTone {
+  if (isWinning(index)) return 'correct'
+  const rating = props.ratings[index] ?? null
+  return rating === null || rating === 'correct' ? 'neutral' : chipTemperature(rating)
 }
 </script>
 
@@ -15,19 +25,16 @@ function isWinning(index: number): boolean {
   <section aria-labelledby="history-heading">
     <h2 id="history-heading" class="sr-only">Previous guesses</h2>
     <ol class="flex flex-wrap gap-2">
-      <li
+      <GuessChip
         v-for="(guess, index) in guesses"
         :key="index"
-        class="flex max-w-full items-center rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 motion-safe:animate-reveal"
-        :class="
-          isWinning(index)
-            ? 'bg-accent/12 text-accent ring-accent/40'
-            : 'bg-danger/10 text-danger ring-danger/35'
-        "
-      >
-        <span class="truncate">{{ guess }}</span>
-        <span class="sr-only">{{ isWinning(index) ? '(correct)' : '(incorrect)' }}</span>
-      </li>
+        as="li"
+        class="motion-safe:animate-reveal"
+        :text="guess"
+        :tone="toneOf(index)"
+        :label="toneOf(index) === 'correct' || toneOf(index) === 'neutral' ? undefined : toneOf(index)"
+        :sr-note="isWinning(index) ? '(correct)' : toneOf(index) === 'neutral' ? '(incorrect)' : undefined"
+      />
     </ol>
   </section>
 </template>

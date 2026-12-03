@@ -1,0 +1,760 @@
+{
+  "batch": 1,
+  "reviewed": false,
+  "puzzles": [
+    {
+      "answer": "horse",
+      "category": "animals",
+      "acceptedAnswers": [
+        "horses"
+      ],
+      "clues": [
+        "Can sleep standing up",
+        "Has a long face",
+        "Ridden into the sunset",
+        "Measured in hands",
+        "Wears iron shoes",
+        "Neighs and gallops"
+      ]
+    },
+    {
+      "answer": "tree",
+      "category": "plants",
+      "acceptedAnswers": [
+        "trees"
+      ],
+      "clues": [
+        "Stands for centuries",
+        "Wears a crown",
+        "Home to many nests",
+        "Age told by its rings",
+        "Hugged by activists",
+        "Bark and branches"
+      ]
+    },
+    {
+      "answer": "river",
+      "category": "nature",
+      "acceptedAnswers": [
+        "rivers"
+      ],
+      "clues": [
+        "Always running",
+        "Can change course",
+        "Has a mouth, never eats",
+        "Ends in a delta",
+        "Bridged and dammed",
+        "The Nile or the Amazon"
+      ]
+    },
+    {
+      "answer": "water",
+      "category": "materials",
+      "acceptedAnswers": [
+        "water"
+      ],
+      "clues": [
+        "Hard or soft",
+        "Finds its own level",
+        "Still or sparkling",
+        "Expands as it freezes",
+        "Two parts hydrogen",
+        "H2O"
+      ]
+    },
+    {
+      "answer": "coffee",
+      "category": "food",
+      "acceptedAnswers": [
+        "coffee"
+      ],
+      "clues": [
+        "Can be bitter",
+        "Often taken black",
+        "Keeps you up at night",
+        "Light or dark roast",
+        "A barista's craft",
+        "Espresso or latte"
+      ]
+    },
+    {
+      "answer": "room",
+      "category": "objects",
+      "acceptedAnswers": [
+        "rooms"
+      ],
+      "clues": [
+        "Can be spare",
+        "Has four corners",
+        "Booked for the night",
+        "Call for its service",
+        "Where the elephant hides",
+        "Living, dining or bath"
+      ]
+    },
+    {
+      "answer": "eye",
+      "category": "body",
+      "acceptedAnswers": [
+        "eyes"
+      ],
+      "clues": [
+        "Usually in a pair",
+        "Can turn black",
+        "Has a lid",
+        "Sometimes lazy",
+        "Iris and pupil",
+        "Window to the soul"
+      ]
+    },
+    {
+      "answer": "fear",
+      "category": "emotions",
+      "acceptedAnswers": [
+        "fear"
+      ],
+      "clues": [
+        "Can be irrational",
+        "Makes hair stand on end",
+        "Best faced head-on",
+        "Triggers fight or flight",
+        "Every phobia's root",
+        "Horror films sell it"
+      ]
+    },
+    {
+      "answer": "idea",
+      "category": "concepts",
+      "acceptedAnswers": [
+        "ideas"
+      ],
+      "clues": [
+        "Can be bright",
+        "Can be stolen",
+        "Comes out of nowhere",
+        "Pitched in meetings",
+        "Drawn as a lightbulb",
+        "Brainstorm output"
+      ]
+    },
+    {
+      "answer": "friend",
+      "category": "people",
+      "acceptedAnswers": [
+        "friends"
+      ],
+      "clues": [
+        "Can be fair-weather",
+        "Has your back",
+        "Made, kept or lost",
+        "Added on Facebook",
+        "One in need, indeed",
+        "Ross, Rachel and co"
+      ]
+    },
+    {
+      "answer": "year",
+      "category": "culture",
+      "acceptedAnswers": [
+        "years"
+      ],
+      "clues": [
+        "Has seasons",
+        "Can be fiscal",
+        "Ends with a countdown",
+        "Sometimes gets a leap",
+        "One lap of the Sun",
+        "365 days, give or take"
+      ]
+    },
+    {
+      "answer": "door",
+      "category": "objects",
+      "acceptedAnswers": [
+        "doors"
+      ],
+      "clues": [
+        "Opens and closes",
+        "Can be slammed",
+        "Has a handle",
+        "Revolving or sliding",
+        "Where opportunity knocks",
+        "Hinges, knob and knocker"
+      ]
+    },
+    {
+      "answer": "dog",
+      "category": "animals",
+      "acceptedAnswers": [
+        "dogs"
+      ],
+      "clues": [
+        "Fiercely loyal",
+        "Has a keen nose",
+        "Needs daily walks",
+        "Wags when happy",
+        "Man's best friend",
+        "Barks and fetches"
+      ]
+    },
+    {
+      "answer": "dinner",
+      "category": "food",
+      "acceptedAnswers": [
+        "dinners",
+        "supper"
+      ],
+      "clues": [
+        "Can be a date",
+        "Sometimes a party",
+        "Family gathers for it",
+        "Comes after lunch",
+        "A bell says it's ready",
+        "The evening meal"
+      ]
+    },
+    {
+      "answer": "road",
+      "category": "objects",
+      "acceptedAnswers": [
+        "roads"
+      ],
+      "clues": [
+        "Can be rough",
+        "Has a shoulder",
+        "Often has a toll",
+        "Paved with asphalt",
+        "The one Frost didn't take",
+        "Cars drive on it"
+      ]
+    },
+    {
+      "answer": "cat",
+      "category": "animals",
+      "acceptedAnswers": [
+        "cats"
+      ],
+      "clues": [
+        "Naps most of the day",
+        "Has whiskers",
+        "Lands on its feet",
+        "Purrs when content",
+        "Has nine lives",
+        "Says meow"
+      ]
+    },
+    {
+      "answer": "leaf",
+      "category": "plants",
+      "acceptedAnswers": [
+        "leaves"
+      ],
+      "clues": [
+        "Changes color",
+        "Has veins",
+        "Turned over anew",
+        "Makes food from light",
+        "Raked up in autumn",
+        "Maple on Canada's flag"
+      ]
+    },
+    {
+      "answer": "earth",
+      "category": "nature",
+      "acceptedAnswers": [
+        "the earth",
+        "planet earth"
+      ],
+      "clues": [
+        "Has a crust",
+        "Spins without stopping",
+        "Mostly blue from afar",
+        "Has a single moon",
+        "Third from the Sun",
+        "Our home planet"
+      ]
+    },
+    {
+      "answer": "lunch",
+      "category": "food",
+      "acceptedAnswers": [
+        "lunches",
+        "luncheon"
+      ],
+      "clues": [
+        "Can be packed",
+        "Often eaten at a desk",
+        "Served in a cafeteria",
+        "There's no free one",
+        "Taken around noon",
+        "Between breakfast and dinner"
+      ]
+    },
+    {
+      "answer": "child",
+      "category": "people",
+      "acceptedAnswers": [
+        "children",
+        "kid"
+      ],
+      "clues": [
+        "Grows fast",
+        "Full of questions",
+        "Needs a car seat",
+        "Pays half price",
+        "Plays at recess",
+        "Son or daughter"
+      ]
+    },
+    {
+      "answer": "street",
+      "category": "objects",
+      "acceptedAnswers": [
+        "streets"
+      ],
+      "clues": [
+        "Has two sides",
+        "Can be one-way",
+        "Has a name and numbers",
+        "Has curbs and drains",
+        "Sesame or Downing",
+        "Town road with sidewalks"
+      ]
+    },
+    {
+      "answer": "arm",
+      "category": "body",
+      "acceptedAnswers": [
+        "arms"
+      ],
+      "clues": [
+        "Can be twisted",
+        "Bends in the middle",
+        "Fits in a sleeve",
+        "Ends at the wrist",
+        "Elbow is halfway",
+        "Biceps and triceps"
+      ]
+    },
+    {
+      "answer": "desire",
+      "category": "emotions",
+      "acceptedAnswers": [
+        "desires"
+      ],
+      "clues": [
+        "Can burn",
+        "Hard to resist",
+        "Fuels advertising",
+        "Buddha's root of suffering",
+        "The heart wants it",
+        "Streetcar's name, in a play"
+      ]
+    },
+    {
+      "answer": "fish",
+      "category": "animals",
+      "acceptedAnswers": [
+        "fishes"
+      ],
+      "clues": [
+        "Has scales",
+        "Has no eyelids",
+        "Lives in schools",
+        "Breathes through gills",
+        "Caught on a hook",
+        "Served with chips"
+      ]
+    },
+    {
+      "answer": "wine",
+      "category": "food",
+      "acceptedAnswers": [
+        "wines"
+      ],
+      "clues": [
+        "Improves with age",
+        "Can be dry",
+        "Has legs",
+        "Stored in a cellar",
+        "Red, white or rosé",
+        "Made from grapes"
+      ]
+    },
+    {
+      "answer": "wall",
+      "category": "objects",
+      "acceptedAnswers": [
+        "walls"
+      ],
+      "clues": [
+        "Stands firm",
+        "Can be painted",
+        "Has ears, they say",
+        "Can be load-bearing",
+        "Humpty sat on one",
+        "Great one in China"
+      ]
+    },
+    {
+      "answer": "gun",
+      "category": "objects",
+      "acceptedAnswers": [
+        "guns"
+      ],
+      "clues": [
+        "Can be loaded",
+        "Starts a race",
+        "Has a trigger",
+        "Kept in a holster",
+        "Smoking one is proof",
+        "Pistol or rifle"
+      ]
+    },
+    {
+      "answer": "bug",
+      "category": "animals",
+      "acceptedAnswers": [
+        "bugs"
+      ],
+      "clues": [
+        "Can be squashed",
+        "Crawls around",
+        "Drawn to porch lights",
+        "Often has six legs",
+        "Swatted or sprayed",
+        "Snug in a rug, they say"
+      ]
+    },
+    {
+      "answer": "root",
+      "category": "plants",
+      "acceptedAnswers": [
+        "roots"
+      ],
+      "clues": [
+        "Goes deep",
+        "Spreads in the dark",
+        "Drinks from the soil",
+        "A carrot is one",
+        "Pulled up with weeds",
+        "Anchors a plant"
+      ]
+    },
+    {
+      "answer": "air",
+      "category": "materials",
+      "acceptedAnswers": [
+        "air"
+      ],
+      "clues": [
+        "All around you",
+        "Can be thin",
+        "Felt but never seen",
+        "Pumped into tires",
+        "Mostly nitrogen",
+        "We breathe it in"
+      ]
+    },
+    {
+      "answer": "sugar",
+      "category": "food",
+      "acceptedAnswers": [
+        "sugar"
+      ],
+      "clues": [
+        "Can be raw",
+        "Ants find it fast",
+        "Rots your teeth",
+        "Sold in cubes",
+        "Helps the medicine down",
+        "Sweetens your tea"
+      ]
+    },
+    {
+      "answer": "window",
+      "category": "objects",
+      "acceptedAnswers": [
+        "windows"
+      ],
+      "clues": [
+        "Can be opened",
+        "Lets the light in",
+        "Gives a view",
+        "Has a sill",
+        "Cleaned with a squeegee",
+        "Pane in a frame"
+      ]
+    },
+    {
+      "answer": "boy",
+      "category": "people",
+      "acceptedAnswers": [
+        "boys"
+      ],
+      "clues": [
+        "Can be a scout",
+        "Bar mitzvah at 13",
+        "Voice will soon break",
+        "Peter Pan, forever",
+        "Son, not daughter",
+        "Will grow into a man"
+      ]
+    },
+    {
+      "answer": "bird",
+      "category": "animals",
+      "acceptedAnswers": [
+        "birds"
+      ],
+      "clues": [
+        "Lays eggs",
+        "Sings at dawn",
+        "Builds a nest",
+        "Has hollow bones",
+        "Worth two in the bush",
+        "Feathers and a beak"
+      ]
+    },
+    {
+      "answer": "tea",
+      "category": "food",
+      "acceptedAnswers": [
+        "teas"
+      ],
+      "clues": [
+        "Served hot or iced",
+        "Left to steep",
+        "Dumped in Boston Harbor",
+        "Comes in little bags",
+        "Earl Grey, for one",
+        "Afternoon British ritual"
+      ]
+    },
+    {
+      "answer": "car",
+      "category": "objects",
+      "acceptedAnswers": [
+        "cars"
+      ],
+      "clues": [
+        "Has a trunk",
+        "Has a horn",
+        "Gets parked",
+        "Needs a license to drive",
+        "Sedan or hatchback",
+        "Ford or Toyota"
+      ]
+    },
+    {
+      "answer": "war",
+      "category": "activities",
+      "acceptedAnswers": [
+        "wars"
+      ],
+      "clues": [
+        "No winners, some say",
+        "Can be cold",
+        "Fought on fronts",
+        "Ends with a treaty",
+        "Tolstoy paired it with peace",
+        "Fought by armies"
+      ]
+    },
+    {
+      "answer": "leg",
+      "category": "body",
+      "acceptedAnswers": [
+        "legs"
+      ],
+      "clues": [
+        "Can be pulled",
+        "Can be shaved",
+        "Break one for luck",
+        "Has a calf",
+        "Knee is in the middle",
+        "You stand on two"
+      ]
+    },
+    {
+      "answer": "joy",
+      "category": "emotions",
+      "acceptedAnswers": [
+        "joys"
+      ],
+      "clues": [
+        "Can be shared",
+        "Can bring tears",
+        "People jump for it",
+        "Sorrow's opposite",
+        "A baby's a bundle of it",
+        "Beethoven wrote an ode to it"
+      ]
+    },
+    {
+      "answer": "cattle",
+      "category": "animals",
+      "acceptedAnswers": [
+        "cattle"
+      ],
+      "clues": [
+        "Counted by the head",
+        "Graze in herds",
+        "Branded by owners",
+        "Rustlers steal them",
+        "Driven by cowboys",
+        "Beef on the hoof"
+      ]
+    },
+    {
+      "answer": "trunk",
+      "category": "plants",
+      "acceptedAnswers": [
+        "trunks"
+      ],
+      "clues": [
+        "Has rings inside",
+        "Stands its ground",
+        "Thickens every year",
+        "Covered in bark",
+        "Carved with initials",
+        "Holds up the branches"
+      ]
+    },
+    {
+      "answer": "sun",
+      "category": "nature",
+      "acceptedAnswers": [
+        "suns"
+      ],
+      "clues": [
+        "Can be blinding",
+        "Rises and sets",
+        "Causes burns",
+        "Light takes 8 minutes",
+        "Our nearest star",
+        "Earth orbits it"
+      ]
+    },
+    {
+      "answer": "pressure",
+      "category": "science",
+      "acceptedAnswers": [
+        "pressure"
+      ],
+      "clues": [
+        "Can build up",
+        "Grows with depth",
+        "Drops before a storm",
+        "Checked with an arm cuff",
+        "Measured in pascals",
+        "Tire gauges read it"
+      ]
+    },
+    {
+      "answer": "paper",
+      "category": "materials",
+      "acceptedAnswers": [
+        "papers"
+      ],
+      "clues": [
+        "Can be folded",
+        "Cuts from it sting",
+        "Comes in reams",
+        "Made from wood pulp",
+        "Beats rock",
+        "Fed into printers"
+      ]
+    },
+    {
+      "answer": "apple",
+      "category": "food",
+      "acceptedAnswers": [
+        "apples"
+      ],
+      "clues": [
+        "Can be crisp",
+        "Has a core",
+        "Bobbed for at parties",
+        "Fell on Newton, they say",
+        "Granny Smith or Gala",
+        "Keeps the doctor away"
+      ]
+    },
+    {
+      "answer": "city",
+      "category": "places",
+      "acceptedAnswers": [
+        "cities"
+      ],
+      "clues": [
+        "Can be a capital",
+        "Has a mayor",
+        "Never sleeps, they say",
+        "Known by its skyline",
+        "Bigger than a town",
+        "Paris, Tokyo or Rome"
+      ]
+    },
+    {
+      "answer": "day",
+      "category": "culture",
+      "acceptedAnswers": [
+        "days"
+      ],
+      "clues": [
+        "Can be seized",
+        "Can be rainy",
+        "Breaks at dawn",
+        "Seven in a week",
+        "Twenty-four hours",
+        "Opposite of night"
+      ]
+    },
+    {
+      "answer": "election",
+      "category": "activities",
+      "acceptedAnswers": [
+        "elections"
+      ],
+      "clues": [
+        "Can be close",
+        "Has a turnout",
+        "Held every few years",
+        "Candidates campaign for it",
+        "Ballots are counted",
+        "Polls open for it"
+      ]
+    },
+    {
+      "answer": "office",
+      "category": "objects",
+      "acceptedAnswers": [
+        "offices"
+      ],
+      "clues": [
+        "Can be at home",
+        "Has a dress code",
+        "Open nine to five",
+        "Cubicles and desks",
+        "Corner one is prized",
+        "Michael Scott's turf"
+      ]
+    },
+    {
+      "answer": "cow",
+      "category": "animals",
+      "acceptedAnswers": [
+        "cows"
+      ],
+      "clues": [
+        "Can be sacred",
+        "Sometimes spotted",
+        "Chews the cud",
+        "Jumped over the moon",
+        "Gives milk",
+        "Says moo"
+      ]
+    }
+  ]
+}

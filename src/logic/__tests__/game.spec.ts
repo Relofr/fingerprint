@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INITIAL_REVEALED_CLUES, MAX_GUESSES, MIN_GUESS_LETTERS, TOTAL_CLUES } from '@/constants/game'
+import { INITIAL_REVEALED_CLUES, MAX_CLUE_LENGTH, MAX_GUESSES, MIN_GUESS_LETTERS, TOTAL_CLUES } from '@/constants/game'
 import {
   buildShareText,
   calculateScore,
@@ -12,6 +12,7 @@ import {
   normalizeGuess,
   remainingGuesses,
   submitGuess,
+  validatePuzzle,
 } from '@/logic/game'
 import type { GameState, Puzzle } from '@/types/game'
 
@@ -29,7 +30,7 @@ function play(guesses: string[], state: GameState = createInitialState(puzzle.id
 describe('createInitialState', () => {
   it('starts playing with the initial clues revealed and no guesses', () => {
     const state = createInitialState('abc')
-    expect(state).toEqual({ puzzleId: 'abc', guesses: [], revealedClues: 1, status: 'playing' })
+    expect(state).toEqual({ puzzleId: 'abc', guesses: [], ratings: [], revealedClues: 1, status: 'playing' })
     expect(INITIAL_REVEALED_CLUES).toBe(1)
     expect(remainingGuesses(state)).toBe(MAX_GUESSES)
   })
@@ -191,17 +192,62 @@ describe('scoring', () => {
 })
 
 describe('buildShareText', () => {
-  it('is spoiler-free, labelled by daily number, and shows the attempt pattern', () => {
-    const text = buildShareText(play(['car', 'bike']), '012')
-    expect(text).toBe('Fingerprint #012 2/6\n🟥🟩⬜⬜⬜⬜')
+  it('is spoiler-free and shows the attempt pattern', () => {
+    const text = buildShareText(play(['car', 'bike']))
+    expect(text).toBe('Fingerprint 2/6\n🟥🟩⬜⬜⬜⬜')
     expect(text).not.toContain(puzzle.id)
     expect(text.toLowerCase()).not.toContain('bike')
     expect(text.toLowerCase()).not.toContain('car')
   })
 
   it('shows X/6 for a loss', () => {
-    expect(buildShareText(play(['ant', 'bee', 'cat', 'dog', 'elk', 'fox']), '012')).toBe(
-      'Fingerprint #012 X/6\n🟥🟥🟥🟥🟥🟥',
+    expect(buildShareText(play(['ant', 'bee', 'cat', 'dog', 'elk', 'fox']))).toBe(
+      'Fingerprint X/6\n🟥🟥🟥🟥🟥🟥',
     )
+  })
+})
+
+describe('validatePuzzle', () => {
+  const good = {
+    answer: 'Anchor',
+    acceptedAnswers: ['anchors'],
+    clues: ['Heavy', 'Keeps you grounded', 'Reads the news', 'On a chain', 'Sailor tattoo', 'Dropped at sea'],
+  }
+
+  it('accepts a well-formed puzzle', () => {
+    expect(validatePuzzle(good)).toEqual([])
+  })
+
+  it(`requires exactly six non-empty clues of at most ${MAX_CLUE_LENGTH} characters`, () => {
+    expect(validatePuzzle({ ...good, clues: good.clues.slice(0, 5) })).toContain('expected 6 clues')
+    expect(validatePuzzle({ ...good, clues: [...good.clues.slice(0, 5), ''] })).toContain('clue 6 is empty')
+    const tooLong = 'x'.repeat(MAX_CLUE_LENGTH + 1)
+    expect(validatePuzzle({ ...good, clues: [...good.clues.slice(0, 5), tooLong] })).toContain(
+      `clue 6 is longer than ${MAX_CLUE_LENGTH} characters`,
+    )
+    expect(validatePuzzle({ ...good, clues: [...good.clues.slice(0, 5), 'y'.repeat(MAX_CLUE_LENGTH)] })).toEqual([])
+  })
+
+  it('rejects clues containing the answer, an accepted form, or a derived form', () => {
+    expect(validatePuzzle({ ...good, clues: [...good.clues.slice(0, 5), 'Drop the anchor'] })).toContain(
+      'clue 6 contains the answer "anchor"',
+    )
+    expect(validatePuzzle({ ...good, clues: [...good.clues.slice(0, 5), 'Two anchors'] })).toContain(
+      'clue 6 contains the answer "anchors"',
+    )
+    expect(validatePuzzle({ ...good, clues: [...good.clues.slice(0, 5), 'Anchorage nearby'] })).toContain(
+      'clue 6 contains a form of the answer',
+    )
+  })
+
+  it('skips the derived-form check for 3-letter answers', () => {
+    const key = { answer: 'Ant', acceptedAnswers: ['ants'], clues: ['Tiny', 'Giant colony', 'Six legs', 'Picnic pest', 'Very strong', 'Has a queen'] }
+    expect(validatePuzzle(key)).toEqual([])
+  })
+
+  it('requires a guessable answer: plain letters, at least 3 of them', () => {
+    expect(validatePuzzle({ ...good, answer: 'ox' })).toContain('answer must have at least 3 letters')
+    expect(validatePuzzle({ ...good, answer: 'r2d2' })).toContain('answer must be plain letters')
+    expect(validatePuzzle({ ...good, answer: '' })).toContain('missing answer')
   })
 })

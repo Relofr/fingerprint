@@ -1,6 +1,9 @@
 /** Total clues in every puzzle. */
 export const TOTAL_CLUES = 6
 
+/** Longest allowed clue (characters), so clues stay on one line on most screens. */
+export const MAX_CLUE_LENGTH = 30
+
 /** Clues visible when play begins. */
 export const INITIAL_REVEALED_CLUES = 1
 

@@ -37,3 +37,9 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# Puzzle generation working files (inputs, drafts, reviews)
+scripts/puzzles/work/
+
+# Relatedness embedding cache (rebuilt by `npm run relatedness -- embed`)
+scripts/relatedness/cache/
