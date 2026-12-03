@@ -178,7 +178,7 @@ watch(puzzleChanges, async () => {
           <template v-if="!finished">
             <ClueList :clues="puzzle.clues" :revealed-count="game.revealedClues" />
 
-            <GuessHistory v-if="guessesUsed > 0" :guesses="game.guesses" :ratings="game.ratings" :status="game.status" />
+            <GuessHistory v-if="guessesUsed > 0" :guesses="game.guesses" :status="game.status" />
 
             <section aria-label="Make a guess" class="flex flex-col gap-2">
               <GuessForm

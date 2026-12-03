@@ -14,7 +14,7 @@ import {
   submitGuess,
   validatePuzzle,
 } from '@/logic/game'
-import type { GameState, GuessRating, Puzzle } from '@/types/game'
+import type { GameState, Puzzle } from '@/types/game'
 
 const puzzle: Puzzle = {
   id: 'test',
@@ -30,7 +30,7 @@ function play(guesses: string[], state: GameState = createInitialState(puzzle.id
 describe('createInitialState', () => {
   it('starts playing with the initial clues revealed and no guesses', () => {
     const state = createInitialState('abc')
-    expect(state).toEqual({ puzzleId: 'abc', guesses: [], ratings: [], revealedClues: 1, status: 'playing' })
+    expect(state).toEqual({ puzzleId: 'abc', guesses: [], revealedClues: 1, status: 'playing' })
     expect(INITIAL_REVEALED_CLUES).toBe(1)
     expect(remainingGuesses(state)).toBe(MAX_GUESSES)
   })
@@ -204,15 +204,6 @@ describe('buildShareText', () => {
     expect(buildShareText(play(['ant', 'bee', 'cat', 'dog', 'elk', 'fox']))).toBe(
       'Fingerprint X/6\n⬛⬛⬛⬛⬛⬛',
     )
-  })
-
-  it('colours each guess by its displayed temperature', () => {
-    const ratings: Record<string, GuessRating> = { ant: 'freezing', bee: 'cool', cat: 'warm', dog: 'burning' }
-    let state = createInitialState(puzzle.id)
-    for (const guess of ['ant', 'bee', 'cat', 'dog', 'elk', 'bike']) {
-      state = submitGuess(state, puzzle, guess, undefined, (g) => ratings[g] ?? null).state
-    }
-    expect(buildShareText(state)).toBe('Fingerprint 6/6\n🟦🟪🟨🟧⬛🟩')
   })
 })
 

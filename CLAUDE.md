@@ -16,22 +16,15 @@ Primary objectives:
 
 Build a polished, functional prototype with:
 
-- A pre-generated puzzle database (`src/data/puzzles.json`; currently 200 puzzles from
-  batches 001-004, saved without the separate AI review; target 1,000): answers
-  chosen from Princeton WordNet across 14 categories, clues written and separately
-  reviewed by AI following `docs/puzzles.md`. Every page load (and every
-  "Next puzzle") picks a random puzzle, skipping recently played answers. No
-  external dictionary or AI calls happen during play. See `docs/puzzles.md` for
-  the generation, review, and editing workflow (`npm run puzzles -- <command>`).
+- A pre-generated games file (`src/data/games.json`), built offline from the
+  Datamuse association pipeline in `scripts/` (`words.json` ->
+  `fetch-associations.ts` -> `enrich-associations.ts` -> `generate-games.ts`).
+  Every page load (and every "Next puzzle") picks a random puzzle, skipping
+  recently played answers. No external dictionary or AI calls happen during play.
 - One visible clue when play begins.
 - One additional clue after each incorrect guess.
 - Six guesses maximum.
-- Correct and incorrect guess feedback, including a hot-and-cold temperature
-  (Freezing, Cold, Cool, Warm, Hot, Burning) on each incorrect guess showing how
-  close in meaning it is to the answer. Ratings are precomputed offline with a local
-  embedding model and calibrated per answer; see `docs/relatedness.md`
-  (`npm run relatedness -- <command>`). The game only downloads the current
-  puzzle's rating file (`public/relatedness/<id>.bin`) and never runs the model.
+- Correct and incorrect guess feedback.
 - Duplicate, empty, and non-word guesses that do not consume attempts.
 - Case-insensitive answer matching.
 - Alternative accepted answers.
@@ -58,8 +51,7 @@ is explicitly expanded.
 - Guesses need at least 3 letters (spaces and hyphens not counted); shorter
   guesses are rejected without consuming an attempt.
 - Guesses must be real words, checked against the bundled guess dictionary
-  (`src/data/dictionary/words.txt`: WordNet lemmas, SCOWL word forms, and every
-  answer; far larger than the 1,000 answers). Non-words are rejected without
+  (`src/data/dictionary/words.txt`: WordNet lemmas and SCOWL word forms). Non-words are rejected without
   consuming an attempt. Puzzle answers and accepted forms are always valid.
 - Guess matching is trimmed and case-insensitive.
 - A guess is a win when it matches the primary answer or an accepted answer.
@@ -78,9 +70,6 @@ is explicitly expanded.
   | Unsolved | X/6 |
 
 - Scoring values and attempt limits come from centralized constants.
-- An incorrect guess carries its precomputed temperature, or none when no rating
-  exists (never cold by default). Temperatures never affect outcomes, attempts,
-  or clue reveals.
 
 ## Proposed Architecture
 
@@ -103,12 +92,9 @@ Responsibilities:
 
 - `types/`: Puzzle, game state, status, statistics, and result types.
 - `constants/`: attempt limits, initial clue count, storage keys, and scoring.
-- `data/puzzles.json` + `data/puzzleDatabase.ts`: the puzzle database and its loader/picker.
-- `data/dictionary/`: the bundled guess dictionary and its loader (word -> stable index).
-- `data/relatedness.ts` + `logic/relatedness.ts`: loading, decoding, and looking up
-  per-puzzle temperature ratings (shared with the generator in `scripts/relatedness/`).
-- `logic/puzzleRules.ts`: text normalization and `validatePuzzle`, shared with the
-  generation tooling in `scripts/puzzles/`.
+- `data/games.json` + `data/puzzleDatabase.ts`: the games file and its loader/picker.
+- `data/dictionary/`: the bundled guess dictionary and its loader.
+- `logic/puzzleRules.ts`: text normalization and `validatePuzzle`.
 - `logic/game.ts`: pure guess validation, reveal calculation, win/loss checks,
   score calculation, and normalized guess matching.
 - `storage/`: LocalStorage reads/writes and serialized state versioning.
@@ -127,7 +113,6 @@ Use a strongly typed state close to:
 interface GameState {
   puzzleId: string
   guesses: string[]
-  ratings: GuessRating[] // temperature per guess, aligned with guesses
   revealedClues: number
   status: 'playing' | 'won' | 'lost'
 }
@@ -139,8 +124,7 @@ rather than in components.
 
 ## Puzzle Data
 
-Puzzles are written and reviewed following the writing and review guides in
-`docs/puzzles.md`, which expand these rules; keep the two in line. Use familiar everyday answers and six clues ordered from least to most
+Use familiar everyday answers and six clues ordered from least to most
 revealing. Clue 1 (the only one visible at start) should plausibly fit many
 answers. Clues 2-3 narrow the category, clue 4 is a specific property, and
 clues 5-6 are near-giveaways. Never put a strong association (a famous
@@ -191,7 +175,7 @@ when that would eliminate the challenge.
      storage key conventions, and normalized comparison behavior.
 
 3. Add puzzle data.
-   - Generate the 1,000-puzzle database with the workflow in `docs/puzzles.md`.
+   - Generate `src/data/games.json` with the association pipeline in `scripts/`.
    - Validate that every puzzle has six clues and at least one accepted answer.
 
 4. Implement pure game logic.

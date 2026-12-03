@@ -1,5 +1,3 @@
-import type { Temperature } from '../constants/relatedness.ts'
-
 /** Exactly six ordered clues, from broad to specific. */
 export type ClueTuple = readonly [string, string, string, string, string, string]
 
@@ -21,20 +19,9 @@ export interface GameState {
   puzzleId: string
   /** Guesses that consumed an attempt, in submission order (display form). */
   guesses: string[]
-  /**
-   * Feedback for each guess, aligned with `guesses`: a temperature for an incorrect
-   * guess, 'correct' for the winning one, or null when no rating is available.
-   */
-  ratings: GuessRating[]
   revealedClues: number
   status: GameStatus
 }
-
-/** Feedback attached to a guess: a temperature, 'correct', or null when no rating exists. */
-export type GuessRating = Temperature | 'correct' | null
-
-/** Looks up the temperature of a normalized, incorrect guess (null when unknown). */
-export type GuessRater = (normalizedGuess: string) => GuessRating
 
 /**
  * What happened when a guess was submitted.

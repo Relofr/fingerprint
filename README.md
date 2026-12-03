@@ -3,51 +3,43 @@
 A small word guessing game. One clue is visible at the start, each wrong guess unlocks
 another, and you have six tries to name the secret word.
 
-Puzzles come from a pre-generated database (`src/data/puzzles.json`, currently 200 puzzles,
-target 1,000): answers chosen from Princeton WordNet across 14 categories, with six clues each,
-written by AI and checked automatically. The separate AI quality review hasn't been run on the
-current 200 yet (see docs/puzzles.md). Each page load (and each "Next puzzle") picks one at random,
-skipping recently played answers. Guesses are checked against a bundled dictionary of
-~140,000 words. The game makes no network calls to dictionaries or AI services.
+Puzzles are loaded from `src/data/games.json`. Each page load (and each "Next puzzle") picks
+one at random, skipping recently played answers. Guesses are checked against a bundled
+dictionary of ~140,000 words. The game makes no network calls to dictionaries or AI services.
 
 ## Scripts
 
 ```sh
 npm install
 npm run dev         # dev server
-npm test            # Vitest: game logic, puzzle database validation, dictionary, storage
+npm test            # Vitest: game logic, puzzle loading, dictionary, storage
 npm run type-check  # vue-tsc
 npm run build       # type-check + production build (static files, deploy anywhere)
-npm run puzzles -- <command>   # puzzle database tooling (see docs/puzzles.md)
+npm run fetch:associations    # fetch Datamuse associations for scripts/words.json
+npm run enrich:associations   # score associations as clue candidates
 ```
 
 > **Windows note:** run tests from a path with an uppercase drive letter (`C:\...`).
 > Vitest fails with `Cannot read properties of undefined (reading 'config')` when the
 > working directory is `c:\...` (lowercase), because the runner module gets loaded twice.
 
-## Puzzles
+## Games file
 
-See **[docs/puzzles.md](docs/puzzles.md)** for how puzzles are written and reviewed, and how to
-generate, edit, and add more. In short: saved batches in `scripts/puzzles/batches/` are the
-source of truth; `npm run puzzles -- build` turns them into `src/data/puzzles.json`.
+`src/data/games.json` is an array of puzzles:
 
-## Hot-and-cold ratings
+```json
+[{ "id": "anchor", "answer": "Anchor", "acceptedAnswers": ["anchors"], "clues": ["...", "...", "...", "...", "...", "..."] }]
+```
 
-Each incorrect guess shows how close in meaning it is to the answer (cold, cool, warm, hot).
-Ratings are precomputed with a local embedding model; see
-**[docs/relatedness.md](docs/relatedness.md)**. After changing puzzles or the dictionary, run
-`npm run relatedness -- build`.
+Each record needs six clues; records that break the rules in `src/logic/puzzleRules.ts` are skipped.
 
 ## Layout
 
 - `src/logic/game.ts`: pure rules (guessing, reveals, scoring, share text)
-- `src/logic/puzzleRules.ts`: text normalization and puzzle validation (shared with the tooling)
-- `src/data/puzzles.json`, `src/data/puzzleDatabase.ts`: the puzzle database and its loader/picker
+- `src/logic/puzzleRules.ts`: text normalization and puzzle validation
+- `src/data/games.json`, `src/data/puzzleDatabase.ts`: the games file and its loader/picker
 - `src/data/dictionary/`: the bundled guess dictionary
 - `src/storage/`: LocalStorage access (theme, recent answers, instructions seen)
-- `public/relatedness/`, `src/logic/relatedness.ts`, `src/data/relatedness.ts`: per-puzzle temperature ratings
-- `scripts/relatedness/`: the rating generator
 - `src/composables/useGame.ts`: UI-facing state orchestration (loading, guessing, next puzzle)
 - `src/components/`, `src/views/`: presentation only
-- `scripts/puzzles/`: puzzle generation tooling, candidate words, saved batches
-- `docs/puzzles.md`: writing/review guides and the generation workflow
+- `scripts/`: word list and Datamuse association tooling for generating games

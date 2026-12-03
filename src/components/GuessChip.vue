@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import type { ChipTemperature } from '@/constants/relatedness'
-
-/** A chip's colour: a temperature, the winning guess, or neutral (no rating). */
-export type ChipTone = ChipTemperature | 'correct' | 'neutral'
+/** A chip's colour: the winning guess, or neutral. */
+export type ChipTone = 'correct' | 'neutral'
 
 withDefaults(
   defineProps<{
@@ -22,10 +20,6 @@ withDefaults(
  * shade; the background is the tone at 12.5% and the border (ring) at 25%.
  */
 const TONE_CLASSES: Readonly<Record<ChipTone, string>> = {
-  cold: 'bg-cold/[12.5%] text-cold-ink ring-cold/25',
-  cool: 'bg-cool/[12.5%] text-cool-ink ring-cool/25',
-  warm: 'bg-warm/[12.5%] text-warm-ink ring-warm/25',
-  hot: 'bg-hot/[12.5%] text-hot-ink ring-hot/25',
   correct: 'bg-correct/[12.5%] text-correct-ink ring-correct/25',
   neutral: 'bg-well text-muted ring-line',
 }

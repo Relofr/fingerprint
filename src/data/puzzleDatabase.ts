@@ -46,13 +46,22 @@ export function toPuzzle(record: unknown): Puzzle | null {
 
 let pending: Promise<readonly Puzzle[]> | null = null
 
+/** Parses the games file. An empty or non-array file yields no puzzles. */
+export function parseGames(text: string): Puzzle[] {
+  if (text.trim() === '') return []
+  const records: unknown = JSON.parse(text)
+  if (!Array.isArray(records)) return []
+  return records.map(toPuzzle).filter((p): p is Puzzle => p !== null)
+}
+
 /**
- * Lazily loads the bundled puzzle database (src/data/puzzles.json, built by
- * `npm run puzzles -- build`). No network calls: it ships with the app.
+ * Lazily loads the bundled games file (src/data/games.json). Each record needs
+ * `id`, `answer`, `acceptedAnswers`, and six `clues`; malformed records are
+ * skipped. No network calls: it ships with the app.
  */
 export function loadPuzzles(): Promise<readonly Puzzle[]> {
-  pending ??= import('./puzzles.json')
-    .then(({ default: records }) => (records as unknown[]).map(toPuzzle).filter((p): p is Puzzle => p !== null))
+  pending ??= import('./games.json?raw')
+    .then(({ default: text }) => parseGames(text))
     .catch((error: unknown) => {
       pending = null // allow a retry
       throw error
@@ -86,9 +95,7 @@ export async function fetchPuzzle(exclude: readonly string[]): Promise<Puzzle> {
   const puzzle = pickPuzzle(puzzles, exclude)
   if (!puzzle) {
     throw new PuzzleLoadError(
-      'The puzzle database is empty. Generate puzzles and run "npm run puzzles -- build" (see docs/puzzles.md).',
-      'unavailable',
-    )
+'No puzzles available yet. Add games to src/data/games.json.', 'unavailable')
   }
   return puzzle
 }

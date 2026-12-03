@@ -18,19 +18,11 @@
   --color-button: var(--fp-button);
   --color-button-hover: var(--fp-button-hover);
   /*
-   * Guess chip tones (hot-and-cold feedback). The base colour tints the chip
+   * Guess chip tones. The base colour tints the chip
    * (12.5% background, 25% border); the -ink shade of the same hue is the text,
    * adjusted per theme to keep at least 4.5:1 contrast on that tint.
    */
-  --color-cold: var(--fp-cold);
-  --color-cool: var(--fp-cool);
-  --color-warm: var(--fp-warm);
-  --color-hot: var(--fp-hot);
   --color-correct: var(--fp-correct);
-  --color-cold-ink: var(--fp-cold-ink);
-  --color-cool-ink: var(--fp-cool-ink);
-  --color-warm-ink: var(--fp-warm-ink);
-  --color-hot-ink: var(--fp-hot-ink);
   --color-correct-ink: var(--fp-correct-ink);
 }
 
@@ -60,15 +52,7 @@
   --fp-danger: #be123c;
   --fp-button: #e4e3df;
   --fp-button-hover: #d8d7d2;
-  --fp-cold: #648dbe;
-  --fp-cool: #489d9c;
-  --fp-warm: #c59a38;
-  --fp-hot: #d76c39;
   --fp-correct: #459b69;
-  --fp-cold-ink: #4c6b90;
-  --fp-cool-ink: #357372;
-  --fp-warm-ink: #846726;
-  --fp-hot-ink: #a3522b;
   --fp-correct-ink: #347650;
 }
 
@@ -93,15 +77,7 @@
   --fp-danger: #fb7185;
   --fp-button: #2d2d2d;
   --fp-button-hover: #3a3a3a;
-  --fp-cold: #648dbe;
-  --fp-cool: #489d9c;
-  --fp-warm: #c59a38;
-  --fp-hot: #d76c39;
   --fp-correct: #459b69;
-  --fp-cold-ink: #7297c4;
-  --fp-cool-ink: #51a2a1;
-  --fp-warm-ink: #c59a38;
-  --fp-hot-ink: #db7b4d;
   --fp-correct-ink: #56a477;
 }
 

@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import GuessChip from '@/components/GuessChip.vue'
-import { CHIP_TEMPERATURE_DESCRIPTIONS, CHIP_TEMPERATURES } from '@/constants/relatedness'
 
 const emit = defineEmits<{
   /** Closed; `restoredFocus` is false when there was no element to return focus to. */
@@ -10,8 +8,6 @@ const emit = defineEmits<{
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 let returnFocus: HTMLElement | null = null
-
-const LABELS = { cold: 'Cold', cool: 'Cool', warm: 'Warm', hot: 'Hot' } as const
 
 /**
  * Opens as a modal <dialog>: the page behind becomes inert, Tab stays inside, and
@@ -79,21 +75,8 @@ defineExpose({ open })
 
       <div class="flex flex-col gap-2 text-sm text-muted">
         <p>Guess the hidden word using the clues provided.</p>
-        <p>
-          Each incorrect guess reveals a more specific clue and indicates how closely your guess
-          relates to the answer.
-        </p>
+        <p>Each incorrect guess reveals a more specific clue. You have six guesses.</p>
       </div>
-
-      <section aria-labelledby="temperature-guide-heading" class="mt-3 flex flex-col gap-2.5">
-        <h3 id="temperature-guide-heading" class="text-sm font-semibold">Temperature guide</h3>
-        <dl class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">
-          <template v-for="temperature in CHIP_TEMPERATURES" :key="temperature">
-            <dt><GuessChip :text="LABELS[temperature]" :tone="temperature" /></dt>
-            <dd class="text-sm text-muted">{{ CHIP_TEMPERATURE_DESCRIPTIONS[temperature] }}</dd>
-          </template>
-        </dl>
-      </section>
     </div>
   </dialog>
 </template>
