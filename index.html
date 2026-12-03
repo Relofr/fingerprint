@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="/favicon.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Fingerprint: a quick word guessing game. Read the clues, guess the word in six tries.">
+    <meta name="color-scheme" content="light dark">
+    <title>Fingerprint</title>
+    <script>
+      // Apply the theme before first paint to avoid a flash. Mirrors useTheme():
+      // the saved choice (key "fingerprint:theme") wins, else the system setting.
+      try {
+        var saved = localStorage.getItem('fingerprint:theme')
+        var theme = saved === 'light' || saved === 'dark' ? saved
+          : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = theme
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
