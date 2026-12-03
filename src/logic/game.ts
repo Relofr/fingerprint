@@ -6,6 +6,7 @@ import {
   TOTAL_CLUES,
   UNSOLVED_SCORE_LABEL,
 } from '@/constants/game'
+import { chipTemperature, SHARE_SQUARES } from '@/constants/relatedness'
 import { cleanGuess, letterCount, normalizeGuess } from '@/logic/puzzleRules'
 import type { GameState, GuessRater, GuessRating, GuessResult, Puzzle, Score, WordValidator } from '@/types/game'
 
@@ -146,13 +147,19 @@ export function formatScore(score: Score): string {
   return `${score ?? UNSOLVED_SCORE_LABEL}/${MAX_SCORE}`
 }
 
-/** Spoiler-free result summary suitable for copying. */
+/**
+ * Spoiler-free result summary suitable for copying. Each guess is a square coloured
+ * by its temperature (🟦 cold, 🟪 cool, 🟨 warm, 🟧 hot), 🟩 for the winning guess,
+ * ⬛ for an incorrect guess without a rating, and ⬜ for unused guesses.
+ */
 export function buildShareText(state: GameState): string {
   const score = formatScore(calculateScore(state))
   const squares = Array.from({ length: MAX_GUESSES }, (_, index) => {
     if (index >= state.guesses.length) return '⬜'
     const isWinningGuess = state.status === 'won' && index === state.guesses.length - 1
-    return isWinningGuess ? '🟩' : '🟥'
+    if (isWinningGuess) return '🟩'
+    const rating = state.ratings[index] ?? null
+    return rating === null || rating === 'correct' ? '⬛' : SHARE_SQUARES[chipTemperature(rating)]
   }).join('')
   return `Fingerprint ${score}\n${squares}`
 }

@@ -16,7 +16,10 @@ six. Players see four, defined in `src/constants/relatedness.ts` (`chipTemperatu
 The winning guess uses `--fp-correct` (#459B69). Chips use the tone at 12.5% for the
 background and 25% for the border. The text uses a `-ink` shade of the same hue, tuned per
 theme for at least 4.5:1 contrast (in light mode the raw palette would be only 2.3–2.9:1).
-Guess chips and the How to play guide share `GuessChip.vue`. Guesses with no precomputed rating (multi-word guesses,
+Guess chips and the How to play guide share `GuessChip.vue`.
+
+The copied result colours each guess the same way: 🟦 cold, 🟪 cool (emoji have no teal), 🟨 warm,
+🟧 hot, 🟩 the winning guess, ⬛ an incorrect guess with no rating, ⬜ unused (`SHARE_SQUARES`). Guesses with no precomputed rating (multi-word guesses,
 or anything missing from the data) show no temperature. They are never shown as cold
 just because data is missing.
 

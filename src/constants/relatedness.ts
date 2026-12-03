@@ -40,6 +40,14 @@ export const CHIP_TEMPERATURE_DESCRIPTIONS: Readonly<Record<ChipTemperature, str
   hot: 'Closely related',
 }
 
+/** Share-text squares for each displayed level (emoji have no teal, so cool is purple). */
+export const SHARE_SQUARES: Readonly<Record<ChipTemperature, string>> = {
+  cold: '🟦',
+  cool: '🟪',
+  warm: '🟨',
+  hot: '🟧',
+}
+
 /** Byte code for a word with no rating (unknown to the generator). */
 export const RATING_NONE = 0
 /** Byte code for TEMPERATURES[i] is i + 1 (1 = freezing ... 6 = burning). */

@@ -14,7 +14,7 @@ import {
   submitGuess,
   validatePuzzle,
 } from '@/logic/game'
-import type { GameState, Puzzle } from '@/types/game'
+import type { GameState, GuessRating, Puzzle } from '@/types/game'
 
 const puzzle: Puzzle = {
   id: 'test',
@@ -194,7 +194,7 @@ describe('scoring', () => {
 describe('buildShareText', () => {
   it('is spoiler-free and shows the attempt pattern', () => {
     const text = buildShareText(play(['car', 'bike']))
-    expect(text).toBe('Fingerprint 2/6\n🟥🟩⬜⬜⬜⬜')
+    expect(text).toBe('Fingerprint 2/6\n⬛🟩⬜⬜⬜⬜')
     expect(text).not.toContain(puzzle.id)
     expect(text.toLowerCase()).not.toContain('bike')
     expect(text.toLowerCase()).not.toContain('car')
@@ -202,8 +202,17 @@ describe('buildShareText', () => {
 
   it('shows X/6 for a loss', () => {
     expect(buildShareText(play(['ant', 'bee', 'cat', 'dog', 'elk', 'fox']))).toBe(
-      'Fingerprint X/6\n🟥🟥🟥🟥🟥🟥',
+      'Fingerprint X/6\n⬛⬛⬛⬛⬛⬛',
     )
+  })
+
+  it('colours each guess by its displayed temperature', () => {
+    const ratings: Record<string, GuessRating> = { ant: 'freezing', bee: 'cool', cat: 'warm', dog: 'burning' }
+    let state = createInitialState(puzzle.id)
+    for (const guess of ['ant', 'bee', 'cat', 'dog', 'elk', 'bike']) {
+      state = submitGuess(state, puzzle, guess, undefined, (g) => ratings[g] ?? null).state
+    }
+    expect(buildShareText(state)).toBe('Fingerprint 6/6\n🟦🟪🟨🟧⬛🟩')
   })
 })
 
