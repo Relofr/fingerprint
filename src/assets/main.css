@@ -107,6 +107,21 @@
 }
 
 @layer base {
+  /*
+   * Scale the whole game up on desktop. Every size is in rem, so raising the root
+   * font size enlarges text, cards, spacing, and the card width together.
+   * Percentages respect the player's browser font-size setting. (rem in media
+   * queries uses the browser default, so these breakpoints don't shift.)
+   */
+  html {
+    @media (min-width: 64rem) {
+      font-size: 125%;
+    }
+    @media (min-width: 80rem) {
+      font-size: 137.5%;
+    }
+  }
+
   body {
     @apply min-h-dvh bg-page font-sans text-ink antialiased;
   }

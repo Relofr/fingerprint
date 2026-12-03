@@ -103,7 +103,7 @@ onMounted(() => {
             <span class="font-display">fingerprint</span>
           </h1>
           <p v-if="!finished" class="text-sm text-muted tabular-nums">
-            {{ guessesUsed }} of {{ MAX_GUESSES }} guesses used
+            {{ guessesUsed }} of {{ MAX_GUESSES }} guesses
           </p>
         </header>
 
