@@ -1,0 +1,4 @@
+# Netlify build settings. The GA4 measurement ID is public (it ships in the site's
+# JavaScript), so it's safe to keep here; .env.production stays local-only.
+[build.environment]
+  VITE_GA_MEASUREMENT_ID = "G-2MJJ0J7KFL"
