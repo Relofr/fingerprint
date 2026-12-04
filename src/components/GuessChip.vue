@@ -1,12 +1,14 @@
 <script setup lang="ts">
-/** A chip's colour: the winning guess, or neutral. */
-export type ChipTone = 'correct' | 'neutral'
+import type { Temperature } from '@/constants/relatedness'
+
+/** A chip's colour: the winning guess, a guess's temperature, or neutral. */
+export type ChipTone = 'correct' | 'neutral' | Temperature
 
 withDefaults(
   defineProps<{
     text: string
     tone: ChipTone
-    /** Shown after the text in lowercase parentheses, e.g. "dog (warm)". */
+    /** Shown after the text in parentheses, e.g. "Goose (Hot)". */
     label?: string
     /** Screen-reader-only note appended to the chip, e.g. "(correct)". */
     srNote?: string
@@ -16,12 +18,16 @@ withDefaults(
 )
 
 /**
- * Static class names so Tailwind generates them. Text uses the theme-tuned -ink
- * shade; the background is the tone at 12.5% and the border (ring) at 25%.
+ * Static class names so Tailwind generates them. Correct: the tone at 12.5% with its
+ * theme-tuned -ink text. Temperatures: solid colour (the ring matches, so size is unchanged).
  */
 const TONE_CLASSES: Readonly<Record<ChipTone, string>> = {
   correct: 'bg-correct/[12.5%] text-correct-ink ring-correct/25',
   neutral: 'bg-well text-muted ring-line',
+  cold: 'bg-temp-cold text-temp-on-light ring-temp-cold',
+  cool: 'bg-temp-cool text-temp-on-light ring-temp-cool',
+  warm: 'bg-temp-warm text-temp-on-warm ring-temp-warm',
+  hot: 'bg-temp-hot text-temp-on-light ring-temp-hot',
 }
 </script>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { CopyStatus } from '@/composables/useGame'
 import type { GameStatus } from '@/types/game'
 
@@ -19,6 +19,26 @@ const emit = defineEmits<{
 const heading = useTemplateRef<HTMLHeadingElement>('heading')
 
 defineExpose({ focus: () => heading.value?.focus() })
+
+/** Elements that handle Enter themselves (Enter on "Copy result" still copies). */
+const INTERACTIVE = 'button, a[href], input, textarea, select, [contenteditable="true"]'
+
+/**
+ * Enter goes to the next puzzle while the result is shown. Ignored when focus is on a
+ * control or inside an open dialog, with modifier keys, and for auto-repeat (holding the
+ * Enter that submitted the final guess must not skip the result).
+ */
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Enter' || event.repeat || event.isComposing) return
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const target = event.target instanceof Element ? event.target : null
+  if (target?.closest(INTERACTIVE) || target?.closest('dialog[open]')) return
+  event.preventDefault()
+  emit('next')
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -66,6 +86,8 @@ defineExpose({ focus: () => heading.value?.focus() })
       <button
         type="button"
         class="w-full rounded-full bg-accent px-5 py-3 font-semibold text-accent-ink transition hover:brightness-110 motion-reduce:transition-none sm:flex-1"
+        aria-keyshortcuts="Enter"
+        title="Next puzzle (Enter)"
         @click="emit('next')"
       >
         Next puzzle →

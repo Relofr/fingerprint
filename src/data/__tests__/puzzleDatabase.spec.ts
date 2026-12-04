@@ -19,6 +19,29 @@ describe('parseGames', () => {
     const text = JSON.stringify([good, { ...good, id: 'short', clues: ['one'] }, null, 'nope'])
     expect(parseGames(text).map((p) => p.id)).toEqual(['anchor'])
   })
+
+  it('displays every answer in title case', () => {
+    const clues = ['Cold', 'Scoop', 'Cone', 'Melts fast', 'Summer treat', 'Frozen dessert']
+    const [puzzle] = parseGames(JSON.stringify([{ id: 'x', answer: 'ice cream', acceptedAnswers: ['icecream'], clues }]))
+    expect(puzzle?.answer).toBe('Ice Cream')
+  })
+
+  it('reads an optional positive whole puzzle number and ignores invalid ones', () => {
+    const base = {
+      answer: 'Anchor',
+      acceptedAnswers: ['anchors'],
+      clues: ['Heavy', 'Keeps you grounded', 'Made of iron', 'On a chain', 'Sailor tattoo', 'Dropped at sea'],
+    }
+    const puzzles = parseGames(
+      JSON.stringify([
+        { ...base, id: 'a', number: 12 },
+        { ...base, id: 'b' },
+        { ...base, id: 'c', number: 0 },
+        { ...base, id: 'd', number: '7' },
+      ]),
+    )
+    expect(puzzles.map((p) => p.number)).toEqual([12, undefined, undefined, undefined])
+  })
 })
 
 describe('pickPuzzle', () => {

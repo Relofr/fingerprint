@@ -1,8 +1,8 @@
-# Fingerprint
+# Pinpoint
 
 ## Product Vision
 
-Fingerprint is a small word guessing game. The player is shown progressively
+Pinpoint is a small word guessing game. The player is shown progressively
 revealing clues and has six attempts to identify one secret word. The experience
 must feel quick, readable, accessible, and easy to share.
 
@@ -16,9 +16,10 @@ Primary objectives:
 
 Build a polished, functional prototype with:
 
-- A pre-generated games file (`src/data/games.json`), built offline from the
-  Datamuse association pipeline in `scripts/` (`words.json` ->
-  `fetch-associations.ts` -> `enrich-associations.ts` -> `generate-games.ts`).
+- A pre-generated games file (`src/data/games.json`), built offline by the clue
+  pipeline in `scripts/`: `fetch:associations` (the only network step) ->
+  `validate:associations` -> `generate:games` (fully offline). See README.md and
+  THIRD_PARTY_NOTICES.md.
   Every page load (and every "Next puzzle") picks a random puzzle, skipping
   recently played answers. No external dictionary or AI calls happen during play.
 - One visible clue when play begins.

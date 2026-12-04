@@ -1,0 +1,227 @@
+[
+  {
+    "id": "duck",
+    "answer": "Duck",
+    "acceptedAnswers": [
+      "duck",
+      "ducks"
+    ],
+    "clues": [
+      "Drake",
+      "Pond",
+      "Plumage",
+      "Webbed feet",
+      "Goose",
+      "Quack"
+    ]
+  },
+  {
+    "id": "mushroom",
+    "answer": "Mushroom",
+    "acceptedAnswers": [
+      "mushroom",
+      "mushrooms"
+    ],
+    "clues": [
+      "Fruit",
+      "Oyster",
+      "Fungus",
+      "Gills",
+      "Morel",
+      "Veil"
+    ]
+  },
+  {
+    "id": "compass",
+    "answer": "Compass",
+    "acceptedAnswers": [
+      "compass",
+      "compasses"
+    ],
+    "clues": [
+      "Variation",
+      "Orientation",
+      "Points north",
+      "Navigation instrument",
+      "Bearing",
+      "Magnetic"
+    ]
+  },
+  {
+    "id": "candle",
+    "answer": "Candle",
+    "acceptedAnswers": [
+      "candle",
+      "candles"
+    ],
+    "clues": [
+      "Torch",
+      "Give light",
+      "Tapers",
+      "Lamp",
+      "Wax",
+      "Wick"
+    ]
+  },
+  {
+    "id": "volcano",
+    "answer": "Volcano",
+    "acceptedAnswers": [
+      "volcano",
+      "volcanoes",
+      "volcanos"
+    ],
+    "clues": [
+      "Mountain",
+      "Lava ash",
+      "Erupt",
+      "Crater",
+      "Magma",
+      "Summit"
+    ]
+  },
+  {
+    "id": "hammer",
+    "answer": "Hammer",
+    "acceptedAnswers": [
+      "hammer",
+      "hammers"
+    ],
+    "clues": [
+      "Tool",
+      "Pull",
+      "Handheld",
+      "Drive nails",
+      "Drill",
+      "Forging"
+    ]
+  },
+  {
+    "id": "guitar",
+    "answer": "Guitar",
+    "acceptedAnswers": [
+      "guitar",
+      "guitars"
+    ],
+    "clues": [
+      "Ensemble",
+      "Stringed instrument",
+      "Plucking",
+      "Fingerboard",
+      "Mandolin",
+      "Accompaniment"
+    ]
+  },
+  {
+    "id": "octopus",
+    "answer": "Octopus",
+    "acceptedAnswers": [
+      "octopus",
+      "octopuses"
+    ],
+    "clues": [
+      "Ink",
+      "Sea",
+      "Crabs",
+      "Eight arms",
+      "Seafood",
+      "Tentacle"
+    ]
+  },
+  {
+    "id": "telescope",
+    "answer": "Telescope",
+    "acceptedAnswers": [
+      "telescope",
+      "telescopes"
+    ],
+    "clues": [
+      "Prism",
+      "Instrument",
+      "Distant stars",
+      "Equatorial",
+      "Eyepiece",
+      "Mirrors"
+    ]
+  },
+  {
+    "id": "waterfall",
+    "answer": "Waterfall",
+    "acceptedAnswers": [
+      "waterfall",
+      "waterfalls"
+    ],
+    "clues": [
+      "River",
+      "Cliff",
+      "Steep rocks",
+      "Cascade",
+      "Plunge",
+      "Gorge"
+    ]
+  },
+  {
+    "id": "butterfly",
+    "answer": "Butterfly",
+    "acceptedAnswers": [
+      "butterfly",
+      "butterflies"
+    ],
+    "clues": [
+      "Larvae",
+      "Flies",
+      "Wingspan",
+      "Insect",
+      "Colorful wings",
+      "Slender body"
+    ]
+  },
+  {
+    "id": "anchor",
+    "answer": "Anchor",
+    "acceptedAnswers": [
+      "anchor",
+      "anchors"
+    ],
+    "clues": [
+      "Vessel",
+      "Harbor",
+      "Stern",
+      "Drifting",
+      "Grapnel",
+      "Shank"
+    ]
+  },
+  {
+    "id": "cactus",
+    "answer": "Cactus",
+    "acceptedAnswers": [
+      "cactus",
+      "cacti"
+    ],
+    "clues": [
+      "Vegetation",
+      "Thick stem",
+      "Stores water",
+      "Prickly pear",
+      "Saguaro",
+      "Arid"
+    ]
+  },
+  {
+    "id": "backpack",
+    "answer": "Backpack",
+    "acceptedAnswers": [
+      "backpack",
+      "backpacks"
+    ],
+    "clues": [
+      "Carrying",
+      "Harness",
+      "Leather",
+      "Kit bag",
+      "Shoulder straps",
+      "Rucksack"
+    ]
+  }
+]

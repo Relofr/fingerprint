@@ -34,6 +34,6 @@ describe('theme storage', () => {
   })
 
   it('uses the same key as the inline script in index.html', () => {
-    expect(STORAGE_KEYS.theme).toBe('fingerprint:theme')
+    expect(STORAGE_KEYS.theme).toBe('pinpoint:theme')
   })
 })

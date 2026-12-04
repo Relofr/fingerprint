@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/__tests__/*.spec.ts'],
+    // Game logic tests, plus clue-pipeline regression tests (pure helpers in scripts/lib).
+    include: ['src/**/__tests__/*.spec.ts', 'scripts/**/__tests__/*.spec.ts'],
   },
 })

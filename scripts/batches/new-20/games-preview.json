@@ -1,0 +1,114 @@
+[
+  {
+    "id": "porcupine",
+    "answer": "Porcupine",
+    "acceptedAnswers": [
+      "porcupine",
+      "porcupines"
+    ],
+    "clues": [
+      "Bristle",
+      "Skin",
+      "Prickly",
+      "Beaver",
+      "Hedgehog",
+      "Protective quills"
+    ]
+  },
+  {
+    "id": "jellyfish",
+    "answer": "Jellyfish",
+    "acceptedAnswers": [
+      "jellyfish",
+      "jellyfishes"
+    ],
+    "clues": [
+      "Aquarium",
+      "Fossil",
+      "Organisms",
+      "Ocean currents",
+      "Crabs",
+      "Trailing tentacles"
+    ]
+  },
+  {
+    "id": "lobster",
+    "answer": "Lobster",
+    "acceptedAnswers": [
+      "lobster",
+      "lobsters"
+    ],
+    "clues": [
+      "Seafood dish",
+      "Ocean",
+      "Shellfish",
+      "Crustacean",
+      "Crayfish",
+      "Big claws"
+    ]
+  },
+  {
+    "id": "kite",
+    "answer": "Kite",
+    "acceptedAnswers": [
+      "kite",
+      "kites"
+    ],
+    "clues": [
+      "Moving air",
+      "Sky",
+      "Wire",
+      "Long string",
+      "Windsurfing",
+      "Gliding"
+    ]
+  },
+  {
+    "id": "parachute",
+    "answer": "Parachute",
+    "acceptedAnswers": [
+      "parachute",
+      "parachutes"
+    ],
+    "clues": [
+      "Collapsed",
+      "Fall",
+      "Plunge",
+      "Drops supplies",
+      "Shroud",
+      "Canopy"
+    ]
+  },
+  {
+    "id": "typewriter",
+    "answer": "Typewriter",
+    "acceptedAnswers": [
+      "typewriter",
+      "typewriters"
+    ],
+    "clues": [
+      "Character printer",
+      "Paper",
+      "Strike",
+      "Inked",
+      "Keyboard",
+      "Ribbon"
+    ]
+  },
+  {
+    "id": "pineapple",
+    "answer": "Pineapple",
+    "acceptedAnswers": [
+      "pineapple",
+      "pineapples"
+    ],
+    "clues": [
+      "Ripe",
+      "Tropical",
+      "Jam",
+      "Spiky skin",
+      "Fruit",
+      "Flesh"
+    ]
+  }
+]

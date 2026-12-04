@@ -1,14 +1,29 @@
 <script setup lang="ts">
-import GuessChip from '@/components/GuessChip.vue'
-import type { GameStatus } from '@/types/game'
+import GuessChip, { type ChipTone } from '@/components/GuessChip.vue'
+import { TEMPERATURE_LABELS } from '@/constants/relatedness'
+import type { GameStatus, GuessRating } from '@/types/game'
 
 const props = defineProps<{
   guesses: readonly string[]
+  /** Aligned with `guesses`; missing or null entries show no temperature. */
+  ratings: readonly GuessRating[]
   status: GameStatus
 }>()
 
 function isWinning(index: number): boolean {
   return props.status === 'won' && index === props.guesses.length - 1
+}
+
+function toneOf(index: number): ChipTone {
+  if (isWinning(index)) return 'correct'
+  const rating = props.ratings[index] ?? null
+  return rating === null || rating === 'correct' ? 'neutral' : rating
+}
+
+/** "Hot" for a rated incorrect guess; nothing for the winning or an unrated guess. */
+function labelOf(index: number): string | undefined {
+  const tone = toneOf(index)
+  return tone === 'correct' || tone === 'neutral' ? undefined : TEMPERATURE_LABELS[tone]
 }
 </script>
 
@@ -22,7 +37,8 @@ function isWinning(index: number): boolean {
         as="li"
         class="motion-safe:animate-reveal"
         :text="guess"
-        :tone="isWinning(index) ? 'correct' : 'neutral'"
+        :tone="toneOf(index)"
+        :label="labelOf(index)"
         :sr-note="isWinning(index) ? '(correct)' : '(incorrect)'"
       />
     </ol>

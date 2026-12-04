@@ -1,0 +1,259 @@
+[
+  {
+    "id": "duck",
+    "answer": "Duck",
+    "acceptedAnswers": [
+      "duck",
+      "ducks"
+    ],
+    "clues": [
+      "Feathers",
+      "Dipper",
+      "Rivers",
+      "Drake",
+      "Webbed feet",
+      "Quack"
+    ]
+  },
+  {
+    "id": "mushroom",
+    "answer": "Mushroom",
+    "acceptedAnswers": [
+      "mushroom",
+      "mushrooms"
+    ],
+    "clues": [
+      "Fruit",
+      "Oyster",
+      "Gills",
+      "Fungus",
+      "Morel",
+      "Veil"
+    ]
+  },
+  {
+    "id": "compass",
+    "answer": "Compass",
+    "acceptedAnswers": [
+      "compass",
+      "compasses"
+    ],
+    "clues": [
+      "Orientation",
+      "North",
+      "Navigation instrument",
+      "Needle balances",
+      "Bearing",
+      "Magnetic"
+    ]
+  },
+  {
+    "id": "candle",
+    "answer": "Candle",
+    "acceptedAnswers": [
+      "candle",
+      "candles"
+    ],
+    "clues": [
+      "Torch",
+      "Give light",
+      "Liquid wax",
+      "Tapers",
+      "Lamp",
+      "Wick"
+    ]
+  },
+  {
+    "id": "volcano",
+    "answer": "Volcano",
+    "acceptedAnswers": [
+      "volcano",
+      "volcanoes",
+      "volcanos"
+    ],
+    "clues": [
+      "Earthquake",
+      "Cone-shaped mountain",
+      "Lava",
+      "Erupt",
+      "Crater",
+      "Summit"
+    ]
+  },
+  {
+    "id": "hammer",
+    "answer": "Hammer",
+    "acceptedAnswers": [
+      "hammer",
+      "hammers"
+    ],
+    "clues": [
+      "Tool",
+      "Pull",
+      "Metal head",
+      "Drive nails",
+      "Drill",
+      "Forging"
+    ]
+  },
+  {
+    "id": "library",
+    "answer": "Library",
+    "acceptedAnswers": [
+      "library",
+      "libraries"
+    ],
+    "clues": [
+      "Study",
+      "Building",
+      "Universities",
+      "Books",
+      "Stacks",
+      "Reading room"
+    ]
+  },
+  {
+    "id": "guitar",
+    "answer": "Guitar",
+    "acceptedAnswers": [
+      "guitar",
+      "guitars"
+    ],
+    "clues": [
+      "Pick",
+      "Player",
+      "Stringed instrument",
+      "Fingerboard",
+      "Strumming",
+      "Accompaniment"
+    ]
+  },
+  {
+    "id": "octopus",
+    "answer": "Octopus",
+    "acceptedAnswers": [
+      "octopus",
+      "octopuses"
+    ],
+    "clues": [
+      "Ocean",
+      "Ink",
+      "Crabs",
+      "Eight arms",
+      "Seafood",
+      "Tentacle"
+    ]
+  },
+  {
+    "id": "telescope",
+    "answer": "Telescope",
+    "acceptedAnswers": [
+      "telescope",
+      "telescopes"
+    ],
+    "clues": [
+      "Prism",
+      "Instrument",
+      "Astronomers point",
+      "Camera",
+      "Optics",
+      "Mirrors"
+    ]
+  },
+  {
+    "id": "waterfall",
+    "answer": "Waterfall",
+    "acceptedAnswers": [
+      "waterfall",
+      "waterfalls"
+    ],
+    "clues": [
+      "River",
+      "Rocky drop",
+      "Steep rocks",
+      "Cascade",
+      "Plunge",
+      "Gorge"
+    ]
+  },
+  {
+    "id": "butterfly",
+    "answer": "Butterfly",
+    "acceptedAnswers": [
+      "butterfly",
+      "butterflies"
+    ],
+    "clues": [
+      "Flies",
+      "Wingspan",
+      "Insect",
+      "Colorful wings",
+      "Caterpillar",
+      "Fluttering"
+    ]
+  },
+  {
+    "id": "anchor",
+    "answer": "Anchor",
+    "acceptedAnswers": [
+      "anchor",
+      "anchors"
+    ],
+    "clues": [
+      "Vessel",
+      "Stern",
+      "Drifting",
+      "Shank",
+      "Grapnel",
+      "Seabed"
+    ]
+  },
+  {
+    "id": "pillow",
+    "answer": "Pillow",
+    "acceptedAnswers": [
+      "pillow",
+      "pillows"
+    ],
+    "clues": [
+      "Bolster",
+      "Bed",
+      "Comfortable",
+      "Neck while",
+      "Cushion",
+      "Down foam"
+    ]
+  },
+  {
+    "id": "cactus",
+    "answer": "Cactus",
+    "acceptedAnswers": [
+      "cactus",
+      "cacti"
+    ],
+    "clues": [
+      "Vegetation",
+      "Thick stem",
+      "Stores water",
+      "Prickly pear",
+      "Saguaro",
+      "Arid"
+    ]
+  },
+  {
+    "id": "backpack",
+    "answer": "Backpack",
+    "acceptedAnswers": [
+      "backpack",
+      "backpacks"
+    ],
+    "clues": [
+      "Shoulder",
+      "Zippers open",
+      "Kit bag",
+      "Main compartment",
+      "Straps",
+      "Rucksack"
+    ]
+  }
+]

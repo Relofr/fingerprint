@@ -12,6 +12,11 @@ export function normalizeGuess(raw: string): string {
   return cleanGuess(raw).toLowerCase()
 }
 
+/** Display form of an answer: every space- or hyphen-separated word capitalized ("Ice Cream"). */
+export function titleCase(raw: string): string {
+  return normalizeGuess(raw).replace(/(^|[\s-])([a-z])/g, (_, separator: string, letter: string) => separator + letter.toUpperCase())
+}
+
 /** Letters in a guess, ignoring spaces, hyphens, and punctuation. */
 export function letterCount(raw: string): number {
   return (normalizeGuess(raw).match(/[a-z]/g) ?? []).length

@@ -38,11 +38,7 @@ __screenshots__/
 # Vite
 *.timestamp-*-*.mjs
 
-# Puzzle generation working files (inputs, drafts, reviews)
-scripts/puzzles/work/
 
-# Relatedness embedding cache (rebuilt by `npm run relatedness -- embed`)
-scripts/relatedness/cache/
 
 # Clue pipeline: raw API caches, embeddings, and intermediate research data.
 # Local only: they contain third-party responses and are rebuilt by the pipeline.
@@ -59,5 +55,9 @@ scripts/candidates-expanded.json
 scripts/associations-validated.json
 scripts/validation-report.json
 scripts/game-generation-report*.json
+scripts/baselines/**/game-generation-report.json
 scripts/data/
 *.tmp
+
+# Relatedness embedding cache (rebuilt by `npm run relatedness -- embed`)
+scripts/relatedness/cache/

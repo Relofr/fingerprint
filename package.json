@@ -1,5 +1,5 @@
 {
-  "name": "fingerprint",
+  "name": "pinpoint",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,10 +12,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "fetch:associations": "tsx scripts/fetch-associations.ts",
-    "enrich:associations": "tsx scripts/enrich-associations.ts",
-    "expand:candidates": "tsx scripts/expand-candidates.ts",
     "validate:associations": "tsx scripts/validate-associations.ts",
-    "generate:games": "tsx scripts/generate-games.ts"
+    "generate:games": "tsx scripts/generate-games.ts",
+    "relatedness": "tsx scripts/relatedness/relatedness.ts"
   },
   "dependencies": {
     "@fontsource-variable/google-sans": "^5.3.2",

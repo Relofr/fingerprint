@@ -1,5 +1,5 @@
 import { TOTAL_CLUES } from '@/constants/game'
-import { normalizeGuess, validatePuzzle } from '@/logic/game'
+import { normalizeGuess, titleCase, validatePuzzle } from '@/logic/game'
 import type { ClueTuple, Puzzle } from '@/types/game'
 
 export type PuzzleLoadErrorCode = 'unavailable'
@@ -29,17 +29,19 @@ function toClueTuple(clues: readonly string[]): ClueTuple | null {
 /** Converts one database record to a Puzzle, or null if it's malformed or breaks the rules. */
 export function toPuzzle(record: unknown): Puzzle | null {
   if (typeof record !== 'object' || record === null) return null
-  const { id, answer, acceptedAnswers, clues, category } = record as Record<string, unknown>
+  const { id, answer, acceptedAnswers, clues, category, number } = record as Record<string, unknown>
   if (typeof id !== 'string' || typeof answer !== 'string') return null
   if (!isStringArray(acceptedAnswers) || !isStringArray(clues)) return null
   const tuple = toClueTuple(clues)
   if (!tuple) return null
   const puzzle: Puzzle = {
     id,
-    answer,
+    // Answers are always displayed in title case, whatever the file contains.
+    answer: titleCase(answer),
     acceptedAnswers,
     clues: tuple,
     ...(typeof category === 'string' ? { category } : {}),
+    ...(typeof number === 'number' && Number.isInteger(number) && number > 0 ? { number } : {}),
   }
   return validatePuzzle(puzzle).length === 0 ? puzzle : null
 }

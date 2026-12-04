@@ -1,193 +1,47 @@
 /**
- * Semantic clue validation.
+ * `npm run validate:associations`: assembles and scores every clue candidate. Offline,
+ * except that the embedding model is downloaded on first use.
  *
- *   input:  scripts/candidates-expanded.json     (from expand-candidates.ts)
- *           src/data/dictionary/words.txt        (recognizable-word check)
- *           WordNet (wordnet-db, local)          (senses, lexical categories, relations)
- *   output: scripts/associations-validated.json  (every candidate, with all scores)
- *           scripts/validation-report.json       (summary for calibration)
- *   cache:  scripts/embedding-cache.json         (embeddings by text; safe to delete)
+ *   input:  scripts/words.json, scripts/word-definitions.json
+ *           scripts/cache/datamuse.json   (from fetch:associations; never fetched here)
+ *           WordNet (wordnet-db, local)   (senses, glosses, domains, relations)
+ *   output: scripts/build/associations-validated.json  (every candidate, with all scores)
+ *           scripts/build/validation-report.json       (summary for calibration)
+ *   cache:  scripts/cache/embeddings.{json,bin}        (only new texts are embedded)
  *
  * For each candidate this estimates, independently:
  *   relevance        closeness to the intended meaning (definition and answer word)
- *   familiarity      soft signal: frequency, WordNet/dictionary presence, source support
+ *   familiarity      soft estimate: corpus frequency, WordNet polysemy, dictionary, sources
  *   specificity      closer to this answer's meaning than to other answers' meanings
  *   distinctiveness  specificity plus relationship-type priority (features > objects)
- *   guessability     reverse association strength and share, minus competing answers
- *   difficulty       1 - guessability/familiarity mix (not derived from similarity)
- * and a relationshipType (physical_feature, behavior, function, material, habitat,
- * category, context, cultural_reference, related_object, synonym, unknown), which is
- * an estimate with a confidence, not a fact.
+ *   strength         how strongly the clue alone points to the answer, on one scale for words
+ *                    and phrases (reverse evidence, or a model calibrated on it; lib/strength.ts)
+ *   difficulty       1 - strength (kept separate from quality)
+ * and a relationshipType estimate with a confidence.
  *
- * Intended meaning: the answer's other senses (WordNet and Datamuse/Wiktionary) are
- * alternatives. A clue whose best match is an alternative sense ("reporter" for anchor,
- * "pistol" for hammer) is penalized and capped at needs_review. No answer-specific lists.
- *
- * Duplicate concepts (goose/geese, erupt/eruption, harbor/harbour) are grouped by
- * lemma, WordNet derivation, and stem, each merge confirmed by embedding similarity
- * so words that merely share a stem stay apart. The strongest member represents the
- * group; the others stay in the output, marked duplicate_concept.
- *
- * All weights and thresholds are experimental settings for calibration. Embedding
- * signals alone never reject a candidate (at worst: needs_review). Resuming: the
- * embedding cache is saved as it grows; scoring itself takes seconds.
+ * Intended meaning: the answer's other WordNet senses are alternatives; a clue whose best
+ * match is an alternative ("reporter" for anchor) is penalized and capped at needs_review.
+ * Specialist and secondary-sense vocabulary is detected from WordNet domain tags and
+ * sense ranks. Duplicate concepts are grouped by lemma, derivation, and stem, each merge
+ * confirmed by embedding similarity. Embedding signals alone never reject a candidate.
+ * All settings live in scripts/config.ts.
  */
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import type { ExpandedCandidate, ExpandedEntry } from "./expand-candidates.ts";
+import { CHARACTERISTIC_TYPES, DESCRIPTIVE_TYPES, PATHS, SCORING as CONFIG, SOURCING, type PrototypeType, type RelationshipType } from "./config.ts";
+import { answerList, assembleCandidates, type AnswerCandidates, type Candidate, type Inflection } from "./lib/candidates.ts";
 import { clamp01, loadWordList, normalize, percentileOf, quantiles, readJSON, round, saveJSON } from "./lib/common.ts";
+import { Datamuse } from "./lib/datamuse.ts";
 import { cosine, EmbeddingStore, MODEL } from "./lib/embeddings.ts";
-import { loadGlasgowNorms, senseLabels, senseText, type Norm, type SenseLabel } from "./lib/familiarity.ts";
 import { Morphology, pluralForms } from "./lib/morphology.ts";
-import { assertShape, SCHEMA_VERSIONS, SchemaError, type ShapeSpec } from "./lib/schema.ts";
+import { validationInputHash } from "./lib/inputHash.ts";
+import { SCHEMA_VERSIONS } from "./lib/schema.ts";
+import { loadScowlLevels } from "./lib/scowl.ts";
+import { isFeaturePhrase, isVerbObjectPhrase, SenseTypes } from "./lib/relations.ts";
+import { clueStrength, fitStrengthModel, type ReverseEvidence, type StrengthFeatures } from "./lib/strength.ts";
 import { answerRelations, WordNet, type AnswerRelations, type Synset } from "./lib/wordnet.ts";
 
-const DIR = path.resolve("scripts");
-const INPUT = path.join(DIR, "candidates-expanded.json");
-const OUTPUT = path.join(DIR, "associations-validated.json");
-const REPORT = path.join(DIR, "validation-report.json");
-const CACHE = path.join(DIR, "embedding-cache.json");
-const DICTIONARY = path.resolve("src/data/dictionary/words.txt");
-const GLASGOW = path.join(DIR, "data/glasgow-norms/download/13428_2018_1099_MOESM2_ESM.csv");
-
-export const RELATIONSHIP_TYPES = [
-  "physical_feature", "behavior", "function", "material", "habitat", "category",
-  "context", "cultural_reference", "related_object", "synonym", "unknown",
-] as const;
-export type RelationshipType = (typeof RELATIONSHIP_TYPES)[number];
-type PrototypeType = Exclude<RelationshipType, "synonym" | "unknown">;
-
-export const CONFIG = {
-  embedding: { batchSize: 64, saveEvery: 4096 },
-  /** WordNet senses embedded per clue (for disambiguating the clue itself). */
-  glossesPerClue: 12,
-
-  maxClueLength: 30,
-  allowedPartsOfSpeech: ["n", "v", "adj"],
-
-  /** Answer senses at least this similar to the intended definition count as intended. */
-  sameSenseSimilarity: 0.45,
-  /** A sense that mentions the answer word counts as intended only above this similarity. */
-  mentionSenseSimilarity: 0.35,
-  /** Unintended: best alternative-sense match beats the intended match by this margin... */
-  senseMargin: 0.03,
-  /** ...and is at least this similar to that alternative sense. */
-  alternativeMinSimilarity: 0.35,
-  /** Gap (beyond the margin) at which the unintended-sense penalty is at its maximum. */
-  unintendedFullGap: 0.15,
-  unintendedMaxPenalty: 0.6,
-
-  /** Relevance mix before percentile normalization. */
-  semanticMix: { definition: 0.7, word: 0.3 },
-
-  familiarity: {
-    /** Frequencies (per million) mapped to 0..1 on a log scale. */
-    lowFrequency: 0.1,
-    highFrequency: 30,
-    /** Used when Datamuse has no frequency for the word. */
-    unknownFrequencyScore: 0.3,
-    /** WordNet sense count at which polysemy familiarity saturates. */
-    polysemySaturation: 8,
-    weights: { frequency: 0.4, polysemy: 0.2, wordnet: 0.15, dictionary: 0.1, sources: 0.15 },
-  },
-  /**
-   * Glasgow Norms (human familiarity and age-of-acquisition ratings, 1-7) when the word
-   * is rated; otherwise the estimate above, scaled down slightly since the norms cover
-   * the most common ~5,500 words.
-   */
-  glasgow: { familiarityWeight: 0.65, ageWeight: 0.35, normShare: 0.7, unratedFactor: 0.9 },
-  /**
-   * Specialist vocabulary: the clue's sense that matches the answer carries a specialist,
-   * dated, or regional Wiktionary label, or most of its senses do. Words people rate as
-   * familiar (Glasgow FAM >= knownFamiliarity) are exempt.
-   */
-  specialist: { labeledShare: 0.75, knownFamiliarity: 4.5, familiarityFactor: 0.6 },
-  /**
-   * Secondary sense: the clue only fits through a later, less common sense ("beetle" as a
-   * mallet). Flagged when the matching Wiktionary sense is at or past this index and
-   * clearly closer to the answer than the clue's primary sense.
-   */
-  secondarySense: { minIndex: 2, minGap: 0.12 },
-  /** Familiarity below this adds a mild "obscure" penalty (never a rejection). */
-  obscureFamiliarity: 0.3,
-  /** Unknown to WordNet and the dictionary and rarer than this: unrecognized (rejected). */
-  unrecognizedFrequency: 0.3,
-
-  generic: {
-    /** Specificity percentile below this is generic. */
-    specificityPercentile: 0.12,
-    /** Very common words need more specificity to avoid being generic. */
-    highFrequency: 150,
-    highFrequencySpecificityPercentile: 0.35,
-  },
-  /** Vague filler (general English, not answer-specific): rejected outright. */
-  vagueWords: [
-    "thing", "things", "stuff", "object", "item", "items", "part", "parts", "piece", "way", "lot",
-    "kind", "type", "sort", "use", "good", "bad", "big", "small", "large", "little", "new", "old",
-    "great", "nice", "many", "much", "other", "various", "different", "common", "usual", "general",
-    "certain", "whole", "same", "time", "place", "area", "day", "year", "someone", "something",
-  ],
-
-  /** Prototype descriptions embedded for relationship classification. */
-  prototypes: {
-    physical_feature: "a body part, physical feature, shape, color, pattern, or visible characteristic, such as wings, legs, a beak, a handle, a shell, stripes",
-    behavior: "an action or behavior something does by itself, such as swimming, flying, erupting, crawling, flowing, growing",
-    function: "the purpose or use of a tool or object, what people use it for, such as cutting, shelter, navigation, lighting, carrying",
-    material: "a material or substance something is made of, such as wood, metal, wax, rubber, cloth, stone, glass",
-    habitat: "a place, environment, or habitat where something lives or is found, such as ocean, desert, forest, pond, coast, mountain",
-    category: "a general class or kind of thing, such as animal, bird, tool, plant, instrument, building, fungus",
-    context: "a situation, season, event, or activity in which something appears, such as winter, holiday, camping, school, night",
-    cultural_reference: "a famous fictional character, person, brand, film, book, song, or story",
-    related_object: "a separate object or creature commonly found or used together with something else",
-  } satisfies Record<PrototypeType, string>,
-
-  relationship: {
-    /** WordNet lexicographer category -> type prior. */
-    lexnamePrior: 0.12,
-    /** Datamuse endpoint -> type prior. */
-    sourcePrior: 0.1,
-    /** Confidence for a direct WordNet relation (part, substance, hypernym...). */
-    wordnetConfidence: 0.85,
-    /** Confidence ceiling for heuristic classifications. */
-    heuristicMaxConfidence: 0.75,
-    /** Below this best score the type is unknown. */
-    minScore: 0.12,
-    /** Bare-word similarity at which an ml result counts as a synonym. */
-    synonymWordSimilarity: 0.75,
-  },
-
-  /** Relationship priority for distinctiveness (features over related objects). */
-  typePriority: {
-    physical_feature: 1, behavior: 1, function: 1, material: 0.9, habitat: 0.75,
-    context: 0.6, cultural_reference: 0.6, category: 0.5, unknown: 0.5, synonym: 0.4, related_object: 0.35,
-  } satisfies Record<RelationshipType, number>,
-  distinctiveness: { type: 0.5, specificity: 0.5 },
-
-  guessability: {
-    reverseStrength: 0.6,
-    reverseShare: 0.4,
-    /** Share of the clue's top reverse scores is multiplied by this, then capped at 1. */
-    shareScale: 3,
-    /** Each other answer in this set that also has the clue divides guessability by (1 + this). */
-    crossAnswerPenalty: 0.3,
-    /** When no reverse lookup was made. */
-    unknownReverse: 0.3,
-    /** Minimum guessability for phrases taken from the intended definition. */
-    definitionFloor: 0.75,
-    /** Minimum guessability by relationship type. */
-    typeFloors: { synonym: 0.8, category: 0.45 } as Partial<Record<RelationshipType, number>>,
-  },
-  difficulty: { guessability: 0.7, familiarity: 0.3 },
-
-  /** Clue-quality weights (validationScore); difficulty is kept separate. */
-  weights: { relevance: 0.35, distinctiveness: 0.2, specificity: 0.15, association: 0.2, familiarity: 0.1 },
-  penalties: { generic: 0.75, obscure: 0.9, specialist: 0.7, secondarySense: 0.8 },
-  thresholds: { accepted: 55, needsReview: 42 },
-  /** A low score is rejected only if it still fails with this neutral relevance/specificity. */
-  neutralSemantic: 0.5,
-  reviewCaps: ["unintended_sense", "not_in_dictionary"],
-
-  dedup: { lemmaMinSimilarity: 0.35, derivationMinSimilarity: 0.45, stemMinSimilarity: 0.55 },
-};
+export type { RelationshipType };
 
 // ---------------------------------------------------------------------------
 // Types
@@ -198,14 +52,14 @@ type ValidationStatus = "accepted" | "needs_review" | "rejected";
 type Reason =
   // Hard: always rejected.
   | "too_long" | "invalid_characters" | "contains_answer" | "answer_variant" | "answer_component"
-  | "unrecognized" | "part_of_speech" | "vague" | "taxonomic_name" | "duplicate_concept"
+  | "unrecognized" | "part_of_speech" | "vague" | "taxonomic_name" | "duplicate_concept" | "fragment" | "unsupported"
   // Soft: penalty and/or needs_review cap.
   | "not_in_dictionary" | "obscure" | "specialist_term" | "secondary_sense" | "generic" | "unintended_sense"
   | "low_relevance" | "low_validation_score";
 
 const HARD: ReadonlySet<Reason> = new Set([
   "too_long", "invalid_characters", "contains_answer", "answer_variant", "answer_component",
-  "unrecognized", "part_of_speech", "vague", "taxonomic_name", "duplicate_concept",
+  "unrecognized", "part_of_speech", "vague", "taxonomic_name", "duplicate_concept", "fragment", "unsupported",
 ]);
 
 export interface Scores {
@@ -213,24 +67,36 @@ export interface Scores {
   familiarity: number;
   specificity: number;
   distinctiveness: number;
-  guessability: number;
+  /** 0-1 unified strength: how strongly the clue alone points to the answer. */
+  strength: number;
+  /**
+   * 0-1 descriptive quality: an accurate, distinctive characteristic of the answer (feature,
+   * behavior, function, material) supported by its definitions or a WordNet relation. Lets
+   * descriptive clues finish a game without reverse-association evidence (lib/selection.ts).
+   */
+  descriptive: number;
+  /** 1 - strength (kept separate from quality). */
   difficulty: number;
 }
 
-export interface ValidatedAssociation extends Omit<ExpandedCandidate, "enriched"> {
-  enriched?: ExpandedCandidate["enriched"];
+export interface ValidatedAssociation extends Candidate {
   lemma: string;
+  /** Stems of the content words, for spotting shared roots between clues. */
+  roots: string[];
+  /** The clue's matching WordNet synset, then its direct hypernyms (for same-concept checks). */
+  concepts: string[];
+  /** rel_trg normalized score, when the clue came from the primary source. */
+  datamuseForward: number | null;
   bestGloss: string | null;
   bestSenseCategory: string | null;
-  /** Wiktionary sense that best matches the intended meaning, its index, and labels. */
-  wiktionarySense: string | null;
-  wiktionarySenseIndex: number | null;
-  senseLabels: SenseLabel[];
-  familiaritySource: "glasgow" | "estimate";
-  glasgowFamiliarity: number | null;
-  ageOfAcquisition: number | null;
-  /** Human association strength: not available (no openly licensed dataset). */
-  humanAssociation: null;
+  /** False for similar entities (same kind as the answer, or means-like results only). */
+  describesAnswer: boolean;
+  /** "evidence": from cached reverse associations (blended); "estimate": predicted without them. */
+  strengthSource: "evidence" | "estimate";
+  /** WordNet domain that marks the matching sense as specialist, dated, or regional. */
+  specialistDomain: string | null;
+  /** Rank (0 = most common) of the matching WordNet sense when it is a rarer secondary sense. */
+  secondarySenseIndex: number | null;
   definitionSimilarity: number;
   wordSimilarity: number;
   alternativeSimilarity: number | null;
@@ -251,12 +117,14 @@ export interface ValidatedAssociation extends Omit<ExpandedCandidate, "enriched"
 
 export interface ValidatedEntry {
   schemaVersion: number;
+  /** Fingerprint of the answers, definitions, descriptions, and settings (lib/inputHash.ts). */
+  inputHash: string;
   word: string;
   definition: string;
   answerKind: "natural" | "artifact";
   intendedSense: string | null;
   definitionTexts: string[];
-  inflections: ExpandedEntry["inflections"];
+  inflections: Inflection[];
   alternativeDefinitions: string[];
   counts: Record<ValidationStatus, number>;
   associations: ValidatedAssociation[];
@@ -264,8 +132,10 @@ export interface ValidatedEntry {
 
 interface AnswerContext {
   answer: string;
-  entry: ExpandedEntry;
+  entry: AnswerCandidates;
   answerStem: string;
+  /** Domain tags of the intended sense (exempt from the specialist check). */
+  domains: Set<string>;
   plurals: string[];
   parts: string[];
   intendedTexts: string[];
@@ -277,7 +147,7 @@ interface AnswerContext {
 
 /** Raw signals computed before cross-candidate normalization. */
 interface Raw {
-  candidate: ExpandedCandidate;
+  candidate: Candidate;
   context: AnswerContext;
   lemma: string;
   reasons: Reason[];
@@ -292,33 +162,13 @@ interface Raw {
   relevanceRaw: number;
   familiarity: number;
   known: { wordnet: boolean; dictionary: boolean };
-  norm: Norm | null;
-  wiktionary: { index: number; text: string; labels: SenseLabel[]; gap: number } | null;
-  labeledShare: number;
+  specialistDomain: string | null;
+  secondarySenseIndex: number | null;
+  /** For a phrase not in WordNet: its head word's senses, and the one closest to the answer. */
+  headSenses: Synset[];
+  headSense: Synset | null;
 }
 
-/** Fields this script reads from candidates-expanded.json (schema version 2). */
-const EXPANDED_SHAPE: ShapeSpec = {
-  file: INPUT,
-  remedy: '"npm run expand:candidates" (cached Datamuse responses are reused)',
-  entryFields: ["word", "definition", "definitionTexts", "senses", "inflections", "sourceCounts", "candidates"],
-  itemsKey: "candidates",
-  itemFields: ["word", "sources", "endpoints", "sourceScore", "partsOfSpeech", "frequency", "proper", "synonym", "reverse"],
-};
-
-/**
- * Glasgow Norms are optional: without the file, familiarity falls back to the
- * frequency/WordNet estimate for every word (familiaritySource "estimate").
- */
-async function loadOptionalNorms(file: string): Promise<Map<string, Norm>> {
-  try {
-    return await loadGlasgowNorms(file);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    console.warn(`Glasgow Norms not found at ${file}; using estimated familiarity only (see THIRD_PARTY_NOTICES.md).`);
-    return new Map();
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Answer context
@@ -346,7 +196,7 @@ function compoundParts(answer: string, wordnet: WordNet): string[] {
   return [...parts];
 }
 
-function buildContext(entry: ExpandedEntry, wordnet: WordNet, store: EmbeddingStore): AnswerContext {
+function buildContext(entry: AnswerCandidates, wordnet: WordNet, store: EmbeddingStore): AnswerContext {
   const answer = normalize(entry.word);
   const definition = store.get(entry.definition);
   const answerPattern = new RegExp(`\\b${answer}\\b`);
@@ -365,9 +215,6 @@ function buildContext(entry: ExpandedEntry, wordnet: WordNet, store: EmbeddingSt
   const consider = (text: string, derivedFromIntended: boolean) => {
     if (!text || intendedTexts.includes(text) || alternatives.includes(text)) return;
     const similarity = cosine(store.get(text), definition);
-    // Figurative/extended uses ("a violent outburst" for volcano) build on the intended
-    // meaning, so clues matching them are not about another meaning: ignore them.
-    if (/^\([^)]*\b(figurative|figuratively|by extension|metaphorically)\b[^)]*\)/i.test(text)) return;
     // Senses that derive from the intended sense, or mention the answer while staying
     // close to it ("to strike with a hammer"), describe the same thing.
     const mentionsAnswer = answerPattern.test(text.toLowerCase()) && similarity >= CONFIG.mentionSenseSimilarity;
@@ -382,12 +229,12 @@ function buildContext(entry: ExpandedEntry, wordnet: WordNet, store: EmbeddingSt
     const derived = synset !== null && other.pointers.some((pointer) => pointer.symbol === "+" && pointer.id === synset?.id);
     consider(other.gloss, other.id === synset?.id || derived);
   }
-  for (const text of entry.senses) consider(text, false);
 
   return {
     answer,
     entry,
     answerStem: crudeStem(answer),
+    domains: new Set(synset ? Object.values(wordnet.domains(synset.id)).flat() : []),
     plurals: pluralForms(answer),
     parts: compoundParts(answer, wordnet),
     intendedTexts,
@@ -437,7 +284,16 @@ function ruleReasons(raw: Pick<Raw, "candidate" | "context" | "lemma" | "known">
     reasons.push("answer_component");
   }
 
-  if (CONFIG.vagueWords.includes(clue)) reasons.push("vague");
+  if (CONFIG.vagueWords.includes(clue) || (tokens.length > 1 && CONFIG.vagueHeads.includes(tokens.at(-1) ?? ""))) reasons.push("vague");
+  // A lone modifier from an authored phrase ("eight" from "eight arms"): the phrase is the clue.
+  const authored = (endpoints: string[]) => endpoints.every((endpoint) => endpoint === "definition" || endpoint === "description");
+  if (
+    tokens.length === 1 &&
+    authored(candidate.endpoints) &&
+    raw.context.entry.candidates.some((other) => other.word.startsWith(`${clue} `) && authored(other.endpoints))
+  ) {
+    reasons.push("fragment");
+  }
   if (/^(order|family|genus|class|phylum|suborder|subfamily|superfamily|tribe) /.test(clue)) reasons.push("taxonomic_name");
 
   const frequency = candidate.frequency ?? 0;
@@ -457,38 +313,33 @@ function ruleReasons(raw: Pick<Raw, "candidate" | "context" | "lemma" | "known">
  * to have many senses) and, for compounds of two words, the polysemy of the parts.
  */
 function familiarityOf(
-  candidate: ExpandedCandidate,
+  candidate: Candidate,
   known: Raw["known"],
   wordnet: WordNet,
   morphology: Morphology,
-  norm: Norm | null,
+  scowl: Map<string, number>,
   specialist: boolean,
 ): number {
-  const estimate = estimatedFamiliarity(candidate, known, wordnet, morphology);
-  const g = CONFIG.glasgow;
-  let familiarity = estimate * g.unratedFactor;
-  if (norm) {
-    const rated =
-      (g.familiarityWeight * ((norm.familiarity - 1) / 6) + g.ageWeight * ((7 - norm.ageOfAcquisition) / 6)) /
-      (g.familiarityWeight + g.ageWeight);
-    familiarity = g.normShare * rated + (1 - g.normShare) * estimate;
-  }
-  return clamp01(specialist ? familiarity * CONFIG.specialist.familiarityFactor : familiarity);
+  const estimate = estimatedFamiliarity(candidate, known, wordnet, morphology, scowl);
+  return clamp01(specialist ? estimate * CONFIG.specialist.familiarityFactor : estimate);
 }
 
-/** True when the clue reads as specialist, dated, or regional vocabulary. */
-function isSpecialist(raw: Pick<Raw, "norm" | "wiktionary" | "labeledShare">): boolean {
-  if (raw.norm && raw.norm.familiarity >= CONFIG.specialist.knownFamiliarity) return false;
-  return (raw.wiktionary?.labels.length ?? 0) > 0 || raw.labeledShare >= CONFIG.specialist.labeledShare;
+/**
+ * The specialist, dated, or regional WordNet domain of a sense, unless the answer's own
+ * sense shares it (nautical words for "anchor"). null when none applies.
+ */
+function specialistDomainOf(sense: Synset | null, wordnet: WordNet, answerDomains: Set<string>): string | null {
+  if (!sense) return null;
+  const { topics, regions, usages } = wordnet.domains(sense.id);
+  const s = CONFIG.specialist;
+  const hit =
+    topics.find((topic) => s.topics.includes(topic) && !answerDomains.has(topic)) ??
+    usages.find((usage) => s.usages.includes(usage)) ??
+    regions.find((region) => s.regions.includes(region) && !answerDomains.has(region));
+  return hit ?? null;
 }
 
-/** True when the clue fits the answer only through a later, less common sense. */
-function isSecondarySense(raw: Pick<Raw, "wiktionary">): boolean {
-  const sense = raw.wiktionary;
-  return sense !== null && sense.index >= CONFIG.secondarySense.minIndex && sense.gap >= CONFIG.secondarySense.minGap;
-}
-
-function estimatedFamiliarity(candidate: ExpandedCandidate, known: Raw["known"], wordnet: WordNet, morphology: Morphology): number {
+function estimatedFamiliarity(candidate: Candidate, known: Raw["known"], wordnet: WordNet, morphology: Morphology, scowl: Map<string, number>): number {
   const settings = CONFIG.familiarity;
   const frequencyScore =
     candidate.frequency === null
@@ -507,15 +358,24 @@ function estimatedFamiliarity(candidate: ExpandedCandidate, known: Raw["known"],
     }
   }
 
+  // SCOWL level of the rarest word (a word or its lemma, whichever is more common).
+  const scowlScore = Math.min(
+    ...tokens.map((token) => {
+      const level = Math.min(scowl.get(token) ?? Infinity, scowl.get(morphology.lemma(token)) ?? Infinity);
+      return Number.isFinite(level) ? (settings.scowlScores[level] ?? settings.scowlAbsent) : settings.scowlAbsent;
+    }),
+  );
+
   const sources = clamp01((candidate.endpoints.length - 1) / 2);
   const { weights } = settings;
   return clamp01(
     (weights.frequency * frequencyScore +
+      weights.scowl * scowlScore +
       weights.polysemy * polysemy +
       weights.wordnet * Number(known.wordnet) +
       weights.dictionary * Number(known.dictionary) +
       weights.sources * sources) /
-      (weights.frequency + weights.polysemy + weights.wordnet + weights.dictionary + weights.sources),
+      (weights.frequency + weights.scowl + weights.polysemy + weights.wordnet + weights.dictionary + weights.sources),
   );
 }
 
@@ -523,8 +383,15 @@ function estimatedFamiliarity(candidate: ExpandedCandidate, known: Raw["known"],
 // Relationship classification
 // ---------------------------------------------------------------------------
 
-/** Answer categories where a clue of the same category is a different thing of the same kind. */
-const SAME_KIND_CATEGORIES = new Set(["noun.animal", "noun.plant", "noun.artifact", "noun.food"]);
+/** Nouns that name concrete things (never a function or behavior). */
+const CONCRETE_NOUN_CATEGORIES = new Set([
+  "noun.artifact", "noun.object", "noun.animal", "noun.plant", "noun.food", "noun.substance", "noun.person", "noun.location", "noun.body",
+]);
+/** Nouns for sounds, acts, events, and processes (behaviors of a natural answer). */
+const ACTION_NOUN_CATEGORIES = new Set(["noun.act", "noun.event", "noun.process", "noun.phenomenon", "noun.communication"]);
+
+/** Synset ids a synset points to with `symbol` (part and substance meronyms here). */
+const wordnetRelated = (synset: Synset, symbol: string) => synset.pointers.filter((pointer) => pointer.symbol === symbol).map((pointer) => pointer.id);
 
 const LEXNAME_TYPES: Record<string, PrototypeType> = {
   "noun.body": "physical_feature", "noun.shape": "physical_feature", "noun.attribute": "physical_feature",
@@ -545,61 +412,137 @@ interface Classification {
   type: RelationshipType;
   confidence: number;
   evidence: string;
+  /** False for other things of the same kind and means-like-only results (similar entities). */
+  describesAnswer?: boolean;
 }
 
-function classify(raw: Raw, prototypes: Map<PrototypeType, Float32Array>, store: EmbeddingStore): Classification {
-  const wordSim = raw.wordSim;
-  const { candidate, context, senses, bestSense } = raw;
-  const relations = context.relations;
-  const settings = CONFIG.relationship;
+/** Datamuse sources that return words similar in meaning to the answer, not descriptions of it. */
+const MEANS_LIKE = new Set(["ml", "ml_definition"]);
 
-  // 1. Direct WordNet relations of the answer's intended sense.
-  if (relations) {
-    const ids = new Set(senses.map((sense) => sense.id));
-    const hit = (set: Set<string>) => [...ids].some((id) => set.has(id));
-    const direct: [Set<string>, RelationshipType, string][] = [
-      [relations.parts, "physical_feature", "WordNet: part of the answer (or its kind)"],
-      [relations.substances, "material", "WordNet: substance of the answer"],
-      [relations.ancestors, "category", "WordNet: hypernym of the answer"],
-      [relations.subtypes, "category", "WordNet: kind of the answer"],
-      [relations.wholes, "context", "WordNet: the answer is part of it"],
-      [relations.siblings, "related_object", "WordNet: shares the answer's parent class"],
-    ];
-    for (const [set, type, evidence] of direct) {
-      if (hit(set)) return { type, confidence: settings.wordnetConfidence, evidence };
+/** Answers whose descriptions are structured candidate lists (word-definitions.json). */
+const STRUCTURED_ANSWERS = new Set<string>();
+
+/** WordNet helpers shared by classification. */
+interface ClassifyTools {
+  wordnet: WordNet;
+  morphology: Morphology;
+  senseTypes: SenseTypes;
+}
+
+/**
+ * Classifies how a clue relates to the answer, using the clue's relevant sense (the one
+ * closest to the intended meaning; for a phrase not in WordNet, its head word's).
+ */
+function classify(raw: Raw, prototypes: Map<PrototypeType, Float32Array>, store: EmbeddingStore, tools: ClassifyTools): Classification {
+  const { candidate, context, senses, bestSense } = raw;
+  const settings = CONFIG.relationship;
+  const relations = context.relations;
+  const relevant = bestSense ?? raw.headSense;
+  const isPhrase = candidate.word.includes(" ");
+  const answerCategory = context.synset?.lexname ?? "";
+  const fromHypernymSource = candidate.endpoints.some((endpoint) => endpoint === "rel_spc" || endpoint === "rel_gen");
+
+  // 0. Only means-like sources (words similar to the answer): a similar entity, unless the
+  //    clue is a direct part or substance of the answer's own sense (not an inherited one).
+  const meansLikeOnly = candidate.endpoints.every((endpoint) => MEANS_LIKE.has(endpoint));
+  const directParts = context.synset ? new Set([...wordnetRelated(context.synset, "%p"), ...wordnetRelated(context.synset, "%s")]) : new Set<string>();
+  if (meansLikeOnly && !senses.some((sense) => directParts.has(sense.id))) {
+    return { type: "related_object", confidence: 0.6, evidence: "means-like results only: a similar entity, not a description", describesAnswer: false };
+  }
+
+  // 1. Phrases from the answer's definition that describe the answer itself.
+  const describingTexts = [...context.entry.definitionTexts, ...(context.entry.descriptionText ? [context.entry.descriptionText] : [])];
+  if (isPhrase && candidate.endpoints.some((endpoint) => endpoint === "definition" || endpoint === "description")) {
+    if (isVerbObjectPhrase(candidate.word, describingTexts, tools.wordnet, tools.morphology)) {
+      return { type: "function", confidence: 0.8, evidence: "definition: verb-object phrase (what the answer does)" };
+    }
+    if (isFeaturePhrase(candidate.word, describingTexts)) {
+      return { type: "physical_feature", confidence: 0.8, evidence: 'definition: feature introduced by "with"/"having"' };
     }
   }
 
-  // 2. Synonyms in WordNet (rucksack for backpack), and other things of the same kind
-  //    as the answer (gull for penguin, satchel for backpack): separate related objects.
+  // 2. Direct WordNet relations of the answer's intended sense (any sense of the clue);
+  //    sibling classes only through the clue's relevant sense.
+  if (relations) {
+    // Hypernyms may match any sense of the clue; every other relation uses its relevant sense
+    // (any-sense matching made "bird" a part of duck through an unrelated sense).
+    const anySense = (set: Set<string>) => senses.some((sense) => set.has(sense.id));
+    const relevantSense = (set: Set<string>) => relevant !== null && set.has(relevant.id);
+    const direct: [boolean, RelationshipType, string][] = [
+      [relevantSense(relations.parts), "physical_feature", "WordNet: part of the answer (or its kind)"],
+      [relevantSense(relations.substances), "material", "WordNet: substance of the answer"],
+      [anySense(relations.ancestors), "category", "WordNet: hypernym of the answer"],
+      [relevantSense(relations.subtypes), "category", "WordNet: kind of the answer"],
+      [relevantSense(relations.wholes), "context", "WordNet: the answer is part of it"],
+    ];
+    for (const [matched, type, evidence] of direct) {
+      if (matched) return { type, confidence: settings.wordnetConfidence, evidence };
+    }
+    if (relevant && relations.siblings.has(relevant.id)) {
+      return { type: "related_object", confidence: settings.wordnetConfidence, evidence: "WordNet: shares the answer's parent class", describesAnswer: false };
+    }
+    // A phrase whose head word is one of the answer's own classes ("desert plant").
+    if (isPhrase && raw.headSenses.some((sense) => relations.ancestors.has(sense.id))) {
+      return { type: "category", confidence: settings.wordnetConfidence, evidence: "WordNet: phrase head is a hypernym of the answer" };
+    }
+  }
+
+  // 3. Synonyms in WordNet (rucksack for backpack).
   if (context.synset?.words.includes(candidate.word)) {
     return { type: "synonym", confidence: settings.wordnetConfidence, evidence: "WordNet: in the answer's synset" };
   }
-  const answerCategory = context.synset?.lexname ?? "";
-  if (
-    bestSense?.pos === "noun" &&
-    bestSense.lexname === answerCategory &&
-    SAME_KIND_CATEGORIES.has(answerCategory) &&
-    !candidate.endpoints.some((endpoint) => endpoint === "rel_spc" || endpoint === "rel_gen")
-  ) {
-    return { type: "related_object", confidence: 0.7, evidence: `same WordNet category as the answer (${answerCategory})` };
+
+  if (relevant) {
+    // 4a. Another thing of the same kind (goose for duck, mandolin for guitar, guava for
+    //     pineapple): a common sense of the clue shares a close hypernym with any noun sense
+    //     of the answer (the fruit and the plant are different senses). Misleading, not descriptive.
+    if (relevant.pos === "noun" && !fromHypernymSource && !candidate.endpoints.includes("definition") && isSibling(relevant, candidate.word, context.answer, tools)) {
+      return { type: "related_object", confidence: 0.7, evidence: "WordNet: another thing of the same kind", describesAnswer: false };
+    }
+    // 4. Anatomical or plant parts (tentacle, wing, gill, short legs) describe the answer.
+    if (tools.senseTypes.isPart(relevant)) {
+      return { type: "physical_feature", confidence: 0.8, evidence: `WordNet: anatomical or plant part (${relevant.words[0] ?? ""})` };
+    }
+    // 5. Life stages (caterpillar for butterfly) are related but informative.
+    if (tools.senseTypes.isLifeStage(relevant)) {
+      return { type: "related_object", confidence: 0.7, evidence: "WordNet: a life stage of an organism" };
+    }
+    // 6. Another whole organism (gull for penguin): a similar entity. A clue from the
+    //    answer's own definition names the answer's class instead ("desert plant").
+    // A Datamuse-only clue is checked across its common senses: its relevant sense may be a
+    // derived one ("leopard" the pelt, "maize" the colour) while players read the organism.
+    const datamuseOnly = !candidate.endpoints.some((endpoint) => endpoint === "definition" || endpoint === "description");
+    const checked = datamuseOnly ? [relevant, ...senses.filter((sense) => sense.pos === "noun").slice(0, CONFIG.organismSenses)] : [relevant];
+    const organismSense = checked.find((sense) => sense.pos === "noun" && tools.senseTypes.isOrganism(sense) && !relations?.ancestors.has(sense.id));
+    const organism = organismSense !== undefined && (CONFIG.sameKindCategories.includes(answerCategory) || (answerCategory === "noun.food" && organismSense.lexname === "noun.plant"));
+    if (organism && candidate.endpoints.includes("definition")) {
+      return { type: "category", confidence: 0.7, evidence: "definition: names the answer's class" };
+    }
+    if (organism && !fromHypernymSource) {
+      return { type: "related_object", confidence: 0.7, evidence: `another organism (${organismSense.lexname})`, describesAnswer: false };
+    }
   }
 
-  // 3. Strong tags.
+  // 7. Strong tags. A WordNet instance ("Red Sea") is a proper name, not a description.
   if (candidate.proper) return { type: "cultural_reference", confidence: 0.7, evidence: "Datamuse: proper noun" };
-  if (candidate.synonym || (candidate.endpoints.includes("ml") && wordSim >= settings.synonymWordSimilarity)) {
+  if (relevant?.pointers.some((pointer) => pointer.symbol === "@i")) {
+    return { type: "cultural_reference", confidence: 0.7, evidence: "a named instance in WordNet (proper name), not a relation to the answer" };
+  }
+  if (candidate.synonym || (candidate.endpoints.includes("ml") && raw.wordSim >= settings.synonymWordSimilarity)) {
     return { type: "synonym", confidence: 0.7, evidence: candidate.synonym ? "Datamuse: synonym tag" : "ml result very close to the answer word" };
   }
 
-  // 4. Scored: prototype similarity plus lexical, source, and part-of-speech priors.
-  const representation = bestSense ? store.get(bestSense.gloss) : store.get(candidate.word);
+  // 8. Scored: prototype similarity plus lexical, source, and part-of-speech priors.
+  const representation = relevant ? store.get(relevant.gloss) : store.get(candidate.word);
   const scores = new Map<PrototypeType, number>();
   for (const [type, vector] of prototypes) scores.set(type, cosine(representation, vector));
   const bump = (type: PrototypeType, amount: number) => scores.set(type, (scores.get(type) ?? 0) + amount);
 
   const actionType: PrototypeType = context.kind === "natural" ? "behavior" : "function";
-  const lexname = bestSense?.lexname ?? "";
+  const lexname = relevant?.lexname ?? "";
   if (lexname.startsWith("verb.")) bump(actionType, settings.lexnamePrior * 2);
+  // For a living or natural answer, a sound, act, or process is something it does ("quack").
+  else if (context.kind === "natural" && ACTION_NOUN_CATEGORIES.has(lexname)) bump("behavior", settings.lexnamePrior * 2);
   else if (LEXNAME_TYPES[lexname]) bump(LEXNAME_TYPES[lexname], settings.lexnamePrior);
   for (const endpoint of candidate.endpoints) {
     const type = SOURCE_TYPES[endpoint];
@@ -607,21 +550,38 @@ function classify(raw: Raw, prototypes: Map<PrototypeType, Float32Array>, store:
   }
   const tags = candidate.partsOfSpeech;
   if (tags.length > 0 && tags.every((tag) => tag === "v")) bump(actionType, settings.sourcePrior);
+  // A noun naming a concrete thing cannot be the answer's function or behavior ("sickle").
+  const namesAThing = (isPhrase || (relevant?.pos === "noun" && CONCRETE_NOUN_CATEGORIES.has(relevant.lexname))) && !/ing$/.test(candidate.word);
+  if (namesAThing) {
+    scores.delete("function");
+    scores.delete("behavior");
+  }
 
   const ranked = [...scores].sort((a, b) => b[1] - a[1]);
   const [top, second] = [ranked[0], ranked[1]];
-  if (!top || top[1] < settings.minScore) return { type: "unknown", confidence: 0.2, evidence: "no signal above threshold" };
+  // A structured candidate was written to describe the answer: its best descriptive type is
+  // trusted at low confidence even when prototypes alone are inconclusive.
+  const authored = STRUCTURED_ANSWERS.has(context.answer) && candidate.endpoints.includes("description");
+  if (authored && top && DESCRIPTIVE_TYPES.includes(top[0]) && (top[1] < settings.minScore || raw.intendedSim < settings.minTypedDefinitionSimilarity)) {
+    return { type: top[0], confidence: 0.35, evidence: `authored candidate; prototype ${top[0]} (${round(top[1], 3)})` };
+  }
+  if (!top || top[1] < settings.minScore) return { type: "unknown", confidence: 0.2, evidence: `no type scored above ${settings.minScore}` };
 
   let [type] = top;
   let evidence = `prototype ${top[0]} (${round(top[1], 3)})${lexname ? `, sense category ${lexname}` : ""}`;
-  // "category" needs hypernym-like evidence; otherwise it is a similar but separate thing.
+  // A descriptive type from prototypes alone needs the clue to relate to the intended meaning.
+  if (DESCRIPTIVE_TYPES.includes(type) && raw.intendedSim < settings.minTypedDefinitionSimilarity) {
+    return { type: "unknown", confidence: 0.2, evidence: `${evidence}; definition similarity ${round(raw.intendedSim, 3)} too low to trust the type` };
+  }
+  // "category" needs hypernym evidence about the intended meaning.
   if (type === "category") {
     const inDefinition = normalize(context.entry.definition)
       .split(/[^a-z]+/)
       .some((token) => token === candidate.word || (token.endsWith(candidate.word) && candidate.word.length >= 4));
-    if (!inDefinition && !candidate.endpoints.some((endpoint) => endpoint === "rel_spc" || endpoint === "rel_gen")) {
+    const intendedHypernymSource = fromHypernymSource && (raw.altSim === null || raw.intendedSim >= raw.altSim);
+    if (!inDefinition && !intendedHypernymSource) {
       type = "related_object";
-      evidence += "; no hypernym evidence, treated as related object";
+      evidence += "; no hypernym evidence for the intended sense, treated as related object";
     }
   }
   const margin = top[1] - (second?.[1] ?? 0);
@@ -699,18 +659,31 @@ function deduplicate(items: ValidatedAssociation[], morphology: Morphology, stor
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
-  const data = await readJSON<unknown>(INPUT, null);
-  if (data === null) throw new SchemaError(`${INPUT} not found.
-  Fix: run "npm run expand:candidates" first.`);
-  assertShape(data, EXPANDED_SHAPE);
-  const entries = data as ExpandedEntry[];
-
-  console.log("Loading WordNet, dictionary, and embedding cache...");
+  const started = performance.now();
+  const answers = answerList(await readJSON<unknown>(PATHS.words, null), await readJSON<unknown>(PATHS.definitions, null), PATHS.words, PATHS.definitions);
   const wordnet = new WordNet();
-  const dictionary = await loadWordList(DICTIONARY);
-  const norms = await loadOptionalNorms(GLASGOW);
+  const dictionary = await loadWordList(PATHS.dictionary);
   const morphology = new Morphology(wordnet, dictionary);
-  const store = await EmbeddingStore.load(CACHE);
+  const scowl = loadScowlLevels();
+  const store = await EmbeddingStore.load(PATHS.embeddingCache);
+
+  // Candidates from the Datamuse cache only. Anything missing is reported, not fetched.
+  const datamuse = await Datamuse.open(PATHS.datamuseCache, { offline: true });
+  const entries: AnswerCandidates[] = [];
+  for (const { word, definition, description, candidates } of answers) {
+    if (candidates && candidates.length > 0) STRUCTURED_ANSWERS.add(word);
+    entries.push(await assembleCandidates(word, definition, { datamuse, wordnet, dictionary, fetchReverse: false }, description, candidates));
+  }
+  const inputHash = validationInputHash(answers);
+  const skippedLookups = entries.reduce((sum, entry) => sum + entry.descriptionLookups.skipped, 0);
+  console.log(`Description evidence: ${SOURCING.descriptionEvidence}${skippedLookups > 0 ? ` (${skippedLookups} description-only lookups not used)` : ""}`);
+  if (datamuse.missing.size > 0) {
+    const sample = [...datamuse.missing].slice(0, 5).join("\n    ");
+    throw new Error(
+      `${datamuse.missing.size} Datamuse responses are not cached, for example:\n    ${sample}\n  Fix: run "npm run fetch:associations" first.`,
+    );
+  }
+  const loaded = performance.now();
 
   const knownOf = (word: string) => {
     const tokens = word.split(/[\s-]+/).filter(Boolean);
@@ -719,10 +692,19 @@ async function main(): Promise<void> {
       dictionary: dictionary.has(word) || tokens.every((token) => dictionary.has(token)),
     };
   };
-  /** WordNet senses for a clue: the phrase itself, or the lemma of a single word. */
+  /** Rank of each clue sense in WordNet (>= 100: tagged in WordNet's corpus), by synset id. */
+  const ranks = new Map<string, number>();
+  /** WordNet senses for a clue (most common first): the phrase itself, or the lemma of a single word. */
   const sensesOf = (word: string): Synset[] => {
     const lemma = wordnet.has(word) ? word : word.includes(" ") ? "" : morphology.lemma(word);
-    return lemma ? wordnet.senses(lemma).slice(0, CONFIG.glossesPerClue).map((sense) => wordnet.synset(sense.id)) : [];
+    if (!lemma) return [];
+    return wordnet
+      .senses(lemma)
+      .slice(0, CONFIG.glossesPerClue)
+      .map((sense) => {
+        ranks.set(sense.id, sense.rank);
+        return wordnet.synset(sense.id);
+      });
   };
 
   // Everything that needs an embedding, embedded once (cached across runs).
@@ -731,15 +713,19 @@ async function main(): Promise<void> {
     const answer = normalize(entry.word);
     texts.add(answer);
     texts.add(entry.definition);
-    for (const sense of entry.senses) texts.add(sense);
     for (const sense of wordnet.senses(answer)) texts.add(wordnet.synset(sense.id).gloss);
     for (const candidate of entry.candidates) {
       texts.add(candidate.word);
-      for (const sense of candidate.wiktionary ?? []) texts.add(senseText(sense));
       for (const sense of sensesOf(candidate.word)) texts.add(sense.gloss);
+      // Head words of phrases not in WordNet (used to find the phrase's relevant sense).
+      if (candidate.word.includes(" ") && !wordnet.has(candidate.word)) {
+        const head = candidate.word.split(/[ -]+/).at(-1) ?? "";
+        for (const sense of [...sensesOf(head), ...sensesOf(morphology.lemma(head))]) texts.add(sense.gloss);
+      }
     }
   }
-  await store.ensure(texts, CONFIG.embedding);
+  const embedded = await store.ensure(texts, CONFIG.embedding);
+  const embeddedAt = performance.now();
 
   const prototypes = new Map<PrototypeType, Float32Array>(
     (Object.entries(CONFIG.prototypes) as [PrototypeType, string][]).map(([type, text]) => [type, store.get(text)]),
@@ -798,27 +784,45 @@ async function main(): Promise<void> {
         if (altSim === null || similarity > altSim) [altSim, altDefinition] = [similarity, text];
       });
 
+      // For a phrase not in WordNet: its head word's senses and the one closest to the answer.
+      // Both the head as written and its base form ("legs" alone is only "staying power").
+      const head = candidate.word.split(/[ -]+/).at(-1) ?? "";
+      const headSenses =
+        senses.length === 0 && candidate.word.includes(" ")
+          ? [...new Map([...sensesOf(head), ...sensesOf(morphology.lemma(head))].map((sense) => [sense.id, sense])).values()]
+          : [];
+      let headSense: Synset | null = null;
+      let headFit = -Infinity;
+      for (const sense of headSenses.filter((s) => s.pos === "noun")) {
+        const fit = Math.max(...intended.map((target) => cosine(store.get(sense.gloss), target)));
+        if (fit > headFit) [headFit, headSense] = [fit, sense];
+      }
+
       const otherMean = others.reduce((sum, vector) => sum + maxOver([vector]), 0) / Math.max(1, others.length);
       const known = knownOf(candidate.word);
       const lemma = morphology.lemmaKey(candidate.word);
 
-      // Glasgow rating for the word (or its lemma), and the Wiktionary sense that
-      // matches the intended meaning: which one it is and how it is labeled.
-      const norm = norms.get(candidate.word) ?? norms.get(morphology.lemma(candidate.word)) ?? null;
-      const wiktionarySenses = candidate.wiktionary ?? [];
-      let wiktionary: Raw["wiktionary"] = null;
-      if (wiktionarySenses.length > 0) {
-        const sims = wiktionarySenses.map((sense) =>
-          Math.max(...intended.map((target) => cosine(store.get(senseText(sense)), target))),
-        );
-        const index = sims.indexOf(Math.max(...sims));
-        const text = wiktionarySenses[index] ?? "";
-        wiktionary = { index, text, labels: senseLabels(text), gap: (sims[index] ?? 0) - (sims[0] ?? 0) };
-      }
-      const labeledShare =
-        wiktionarySenses.length === 0
-          ? 0
-          : wiktionarySenses.filter((sense) => senseLabels(sense).length > 0).length / wiktionarySenses.length;
+      // Secondary sense: the matching sense is a rarer, untagged one of the clue's senses
+      // in that part of speech while its first sense is tagged, and it fits clearly better.
+      const pool = posSenses.length > 0 ? posSenses : senses;
+      const first = pool[0];
+      const senseIndex = bestSense ? pool.indexOf(bestSense) : -1;
+      const rankOf = (sense: Synset | undefined) => (sense ? (ranks.get(sense.id) ?? 0) : 0);
+      const fitOf = (sense: Synset | undefined) => (sense ? Math.max(...intended.map((target) => cosine(store.get(sense.gloss), target))) : 0);
+      // Not secondary when the meaning is the first sense in some part of speech
+      // ("quack": the noun's first sense is a charlatan, the verb's is the duck's call).
+      const firstSenses = senses.filter((sense, index) => senses.findIndex((other) => other.pos === sense.pos) === index);
+      const bestFit = fitOf(bestSense ?? undefined);
+      const fitsSomeFirstSense = firstSenses.some((sense) => fitOf(sense) >= bestFit - CONFIG.secondarySense.minGap);
+      const secondarySenseIndex =
+        senseIndex >= CONFIG.secondarySense.minIndex &&
+        rankOf(bestSense ?? undefined) < 100 &&
+        rankOf(first) >= 100 &&
+        bestFit - fitOf(first) >= CONFIG.secondarySense.minGap &&
+        !fitsSomeFirstSense &&
+        wordSim < CONFIG.secondarySense.maxWordSimilarity
+          ? senseIndex
+          : null;
 
       const raw: Raw = {
         candidate,
@@ -836,11 +840,12 @@ async function main(): Promise<void> {
         relevanceRaw: CONFIG.semanticMix.definition * intendedSim + CONFIG.semanticMix.word * wordSim,
         familiarity: 0,
         known,
-        norm,
-        wiktionary,
-        labeledShare,
+        specialistDomain: specialistDomainOf(bestSense, wordnet, context.domains),
+        headSenses,
+        headSense,
+        secondarySenseIndex,
       };
-      raw.familiarity = familiarityOf(candidate, known, wordnet, morphology, norm, isSpecialist(raw));
+      raw.familiarity = familiarityOf(candidate, known, wordnet, morphology, scowl, raw.specialistDomain !== null);
       raw.reasons = ruleReasons(raw, morphology);
       raws.push(raw);
     }
@@ -852,24 +857,23 @@ async function main(): Promise<void> {
   const { weights } = CONFIG;
   const totalWeight = weights.relevance + weights.distinctiveness + weights.specificity + weights.association + weights.familiarity;
 
-  const validated = new Map<string, ValidatedAssociation[]>();
-  /** Score with neutral embedding signals, used only to decide rejection below. */
-  const neutralScores = new Map<ValidatedAssociation, number>();
-  for (const raw of raws) {
-    const { candidate, context } = raw;
+  const tools: ClassifyTools = { wordnet, morphology, senseTypes: new SenseTypes(wordnet) };
+
+  // Pass 2a: classification, normalized signals, and intended-sense penalties.
+  const interim = raws.map((raw) => {
+    const { candidate } = raw;
     const reasons = [...raw.reasons];
     const relevance = relevancePct(raw.relevanceRaw);
     const specificity = specificityPct(raw.specificityRaw);
-    const classification = classify(raw, prototypes, store);
+    const classification = classify(raw, prototypes, store, tools);
 
-    // Intended meaning.
+    // Intended meaning: a penalty proportional to how much better an alternative sense fits.
+    // Small differences cost little; only a clear margin flags (and caps) the clue.
     let senseFactor = 1;
-    if (raw.altSim !== null && raw.altSim >= CONFIG.alternativeMinSimilarity) {
-      const gap = raw.altSim - raw.intendedSim - CONFIG.senseMargin;
-      if (gap > 0) {
-        reasons.push("unintended_sense");
-        senseFactor = 1 - CONFIG.unintendedMaxPenalty * clamp01(gap / CONFIG.unintendedFullGap);
-      }
+    if (raw.altSim !== null && raw.altSim >= CONFIG.alternativeMinSimilarity && raw.altSim > raw.intendedSim) {
+      const gap = raw.altSim - raw.intendedSim;
+      senseFactor = 1 - CONFIG.unintendedMaxPenalty * clamp01(gap / CONFIG.unintendedFullGap);
+      if (gap > CONFIG.senseMargin) reasons.push("unintended_sense");
     }
 
     const frequency = candidate.frequency ?? 0;
@@ -878,31 +882,48 @@ async function main(): Promise<void> {
       (frequency >= CONFIG.generic.highFrequency && specificity < CONFIG.generic.highFrequencySpecificityPercentile);
     if (generic) reasons.push("generic");
     if (raw.familiarity < CONFIG.obscureFamiliarity) reasons.push("obscure");
-    const specialist = isSpecialist(raw);
-    const secondary = isSecondarySense(raw);
+    const specialist = raw.specialistDomain !== null;
+    const secondary = raw.secondarySenseIndex !== null;
     if (specialist) reasons.push("specialist_term");
     if (secondary) reasons.push("secondary_sense");
     if (relevance < 0.15) reasons.push("low_relevance");
 
+    const describesAnswer = classification.describesAnswer ?? true;
     const distinctiveness =
       (CONFIG.distinctiveness.type * CONFIG.typePriority[classification.type] + CONFIG.distinctiveness.specificity * specificity) /
       (CONFIG.distinctiveness.type + CONFIG.distinctiveness.specificity);
-
     const crossAnswerCount = Math.max(0, (answersByLemma.get(raw.lemma)?.size ?? 1) - 1);
-    const g = CONFIG.guessability;
+
     const reverse = candidate.reverse;
-    // An empty reverse list (common for phrases) means "unknown", not "unguessable".
-    const reverseKnown = reverse !== null && (reverse.rank !== null || reverse.competitors.length > 0);
-    let guessability = reverseKnown
-      ? (g.reverseStrength * reverse.strength + g.reverseShare * Math.min(1, reverse.share * g.shareScale)) / (g.reverseStrength + g.reverseShare)
-      : g.unknownReverse;
-    guessability /= 1 + g.crossAnswerPenalty * crossAnswerCount;
-    // Paraphrases of the definition, synonyms, and categories give a lot away
-    // regardless of what the reverse lookup says.
-    if (candidate.endpoints.includes("definition")) guessability = Math.max(guessability, g.definitionFloor);
-    guessability = Math.max(guessability, g.typeFloors[classification.type] ?? 0);
-    const d = CONFIG.difficulty;
-    const difficulty = 1 - (d.guessability * guessability + d.familiarity * raw.familiarity) / (d.guessability + d.familiarity);
+    // An empty reverse list (common for phrases) is missing evidence, not "unguessable".
+    const reverseEvidence: ReverseEvidence | null =
+      reverse !== null && (reverse.rank !== null || reverse.competitors.length > 0) ? { strength: reverse.strength, share: reverse.share } : null;
+    const features: StrengthFeatures = {
+      relevance,
+      specificity,
+      familiarity: raw.familiarity,
+      descriptive: Number(describesAnswer && DESCRIPTIVE_TYPES.includes(classification.type)),
+      phrase: Number(candidate.word.includes(" ")),
+      definition: Number(candidate.endpoints.some((endpoint) => endpoint === "definition" || endpoint === "description")),
+      crossAnswers: crossAnswerCount,
+    };
+    return { raw, reasons, relevance, specificity, classification, senseFactor, generic, specialist, secondary, describesAnswer, distinctiveness, crossAnswerCount, reverseEvidence, features };
+  });
+
+  // Pass 2b: one strength scale. The model is calibrated on clues with reverse evidence and
+  // estimates strength for clues without it (most phrases).
+  const strengthModel = fitStrengthModel(
+    interim.flatMap((entry) => (entry.reverseEvidence ? [{ features: entry.features, reverse: entry.reverseEvidence }] : [])),
+    CONFIG.strength,
+  );
+
+  const validated = new Map<string, ValidatedAssociation[]>();
+  /** Score with neutral embedding signals, used only to decide rejection below. */
+  const neutralScores = new Map<ValidatedAssociation, number>();
+  for (const entry of interim) {
+    const { raw, reasons, relevance, specificity, classification, senseFactor, generic, specialist, secondary, distinctiveness } = entry;
+    const { candidate, context } = raw;
+    const strength = clueStrength(entry.features, entry.reverseEvidence, strengthModel, CONFIG.strength);
 
     const scoreWith = (rel: number, spec: number, dist: number) =>
       (100 *
@@ -926,42 +947,45 @@ async function main(): Promise<void> {
     const item: ValidatedAssociation = {
       ...candidate,
       lemma: raw.lemma,
-      bestGloss: raw.bestSense?.gloss ?? null,
-      bestSenseCategory: raw.bestSense?.lexname ?? null,
-      wiktionarySense: raw.wiktionary?.text ?? null,
-      wiktionarySenseIndex: raw.wiktionary?.index ?? null,
-      senseLabels: raw.wiktionary?.labels ?? [],
-      familiaritySource: raw.norm ? "glasgow" : "estimate",
-      glasgowFamiliarity: raw.norm ? round(raw.norm.familiarity, 3) : null,
-      ageOfAcquisition: raw.norm ? round(raw.norm.ageOfAcquisition, 3) : null,
-      humanAssociation: null,
+      roots: [...new Set(morphology.tokens(candidate.word).map((token) => morphology.stemOf(token)))],
+      concepts: conceptsOf(raw.bestSense ?? raw.headSense),
+      datamuseForward: candidate.sources.find((source) => source.endpoint === "rel_trg")?.normalizedScore ?? null,
+      bestGloss: (raw.bestSense ?? raw.headSense)?.gloss ?? null,
+      bestSenseCategory: (raw.bestSense ?? raw.headSense)?.lexname ?? null,
+      specialistDomain: raw.specialistDomain,
+      secondarySenseIndex: raw.secondarySenseIndex,
       definitionSimilarity: round(raw.intendedSim),
       wordSimilarity: round(raw.wordSim),
       alternativeSimilarity: raw.altSim === null ? null : round(raw.altSim),
       alternativeDefinition: raw.altDefinition,
       specificityRaw: round(raw.specificityRaw),
-      crossAnswerCount,
+      crossAnswerCount: entry.crossAnswerCount,
       scores: {
         relevance: round(relevance),
         familiarity: round(raw.familiarity),
         specificity: round(specificity),
         distinctiveness: round(distinctiveness),
-        guessability: round(guessability),
-        difficulty: round(difficulty),
+        strength: round(strength.value),
+        descriptive: descriptiveScore(classification, entry.describesAnswer, candidate.endpoints, raw.intendedSim, specificity, raw.familiarity, entry.crossAnswerCount),
+        difficulty: round(1 - strength.value),
       },
       semanticScore: round(relevance),
       relationshipType: classification.type,
       relationshipConfidence: classification.confidence,
       relationshipEvidence: classification.evidence,
+      describesAnswer: entry.describesAnswer,
+      strengthSource: strength.source,
       duplicateOf: null,
       duplicates: [],
       validationScore: round(validationScore, 2),
       validationStatus: "needs_review",
       rejectionReasons: reasons,
     };
+    if (isUnsupported(item)) reasons.push("unsupported");
     neutralScores.set(item, scoreWithoutEmbeddings);
     validated.set(context.answer, [...(validated.get(context.answer) ?? []), item]);
   }
+  console.log(`Strength model: fitted on ${strengthModel.trainingSize} clues with reverse evidence; weights ${strengthModel.weights.map((w) => w.toFixed(3)).join(", ")}`);
 
   // Pass 3: deduplicate and decide statuses.
   const results: ValidatedEntry[] = contexts.map((context) => {
@@ -989,6 +1013,7 @@ async function main(): Promise<void> {
     );
     return {
       schemaVersion: SCHEMA_VERSIONS.validated,
+      inputHash,
       word: context.entry.word,
       definition: context.entry.definition,
       answerKind: context.kind,
@@ -1001,16 +1026,72 @@ async function main(): Promise<void> {
     };
   });
 
-  await saveJSON(OUTPUT, results);
+  await mkdir(path.dirname(PATHS.validated), { recursive: true });
+  await saveJSON(PATHS.validated, results, 0);
   const report = buildReport(results, raws);
-  await saveJSON(REPORT, report);
+  await saveJSON(PATHS.validationReport, report);
+  const done = performance.now();
+  const secs = (from: number, to: number) => ((to - from) / 1000).toFixed(1);
+  console.log(`\nTimings: load + assemble ${secs(started, loaded)} s, embeddings ${secs(loaded, embeddedAt)} s (${embedded} new), scoring + write ${secs(embeddedAt, done)} s, total ${secs(started, done)} s`);
 
   console.log(`\nAssociations: ${report.totalAssociations}`);
   console.log(`Accepted: ${report.counts.accepted}  Needs review: ${report.counts.needs_review}  Rejected: ${report.counts.rejected}`);
   if (report.answersWithFewerThanSixAccepted.length > 0) {
     console.log(`Fewer than six accepted: ${report.answersWithFewerThanSixAccepted.map((entry) => entry.word).join(", ")}`);
   }
-  console.log(`Output: ${OUTPUT}\nReport: ${REPORT}`);
+  console.log(`Output: ${PATHS.validated}\nReport: ${PATHS.validationReport}\nNext: npm run generate:games`);
+}
+
+/**
+ * Descriptive quality (see Scores.descriptive): definition similarity x specificity x
+ * familiarity x classification confidence, for characteristic types with real evidence.
+ * Contextual and related clues score 0: they never finish a game on this basis.
+ */
+/** Filler: a single Datamuse-only word whose reverse lookup lacks the answer, with little descriptive evidence. */
+function isUnsupported(item: ValidatedAssociation): boolean {
+  const datamuseOnly = !item.endpoints.some((endpoint) => endpoint === "definition" || endpoint === "description");
+  const reverseLacksAnswer = item.reverse !== null && item.reverse !== undefined && item.reverse.rank === null;
+  return datamuseOnly && !item.word.includes(" ") && reverseLacksAnswer && item.scores.descriptive < CONFIG.unsupported.maxDescriptive;
+}
+
+function descriptiveScore(
+  classification: Classification,
+  describesAnswer: boolean,
+  endpoints: string[],
+  definitionSimilarity: number,
+  specificity: number,
+  familiarity: number,
+  crossAnswers: number,
+): number {
+  if (!describesAnswer || !CHARACTERISTIC_TYPES.includes(classification.type)) return 0;
+  const evidence = endpoints.some((endpoint) => endpoint === "definition" || endpoint === "description") || classification.evidence.startsWith("WordNet:");
+  if (!evidence) return 0;
+  const value = Math.max(0, definitionSimilarity) * specificity * familiarity * classification.confidence;
+  return round(value / (1 + CONFIG.strength.crossAnswerPenalty * crossAnswers));
+}
+
+/** Any noun sense of the answer and a common sense of the clue share a close hypernym (and neither is the other's kind). */
+function isSibling(relevant: Synset, word: string, answer: string, tools: ClassifyTools): boolean {
+  const { wordnet, morphology } = tools;
+  const lemma = wordnet.has(word) ? word : word.includes(" ") ? "" : morphology.lemma(word);
+  const clueSenses = [relevant.id, ...(lemma ? wordnet.senses(lemma, "noun").slice(0, CONFIG.siblingSenses).map((sense) => sense.id) : [])];
+  const answerSenses = wordnet.senses(answer, "noun").slice(0, 3).map((sense) => sense.id);
+  const kinds = (id: string) => CONFIG.sameKindCategories.includes(wordnet.synset(id).lexname) || wordnet.synset(id).lexname === "noun.food";
+  return answerSenses.some((answerId) =>
+    [...new Set(clueSenses)].some((clueId) => {
+      if (clueId === answerId) return false;
+      const depth = kinds(answerId) && kinds(clueId) ? CONFIG.sameKindDepth + 1 : CONFIG.sameKindDepth;
+      const answerUp = wordnet.closure(answerId, ["@"], depth);
+      const clueUp = wordnet.closure(clueId, ["@"], depth);
+      return !answerUp.has(clueId) && !clueUp.has(answerId) && [...clueUp].some((id) => answerUp.has(id));
+    }),
+  );
+}
+
+/** A sense and its direct hypernyms: "ship" -> [ship, vessel]. Empty without a sense. */
+function conceptsOf(sense: Synset | null | undefined): string[] {
+  if (!sense) return [];
+  return [sense.id, ...sense.pointers.filter((pointer) => pointer.symbol === "@" || pointer.symbol === "@i").map((pointer) => pointer.id)];
 }
 
 function buildReport(results: ValidatedEntry[], raws: Raw[]) {
@@ -1078,7 +1159,6 @@ function buildReport(results: ValidatedEntry[], raws: Raw[]) {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof SchemaError ? `
-${error.message}` : error);
+  console.error(error instanceof Error ? `\n${error.message}` : error);
   process.exitCode = 1;
 });

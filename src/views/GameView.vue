@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ClueList from '@/components/ClueList.vue'
-import FingerprintIcon from '@/components/FingerprintIcon.vue'
+import PinpointIcon from '@/components/PinpointIcon.vue'
 import GuessForm from '@/components/GuessForm.vue'
 import GuessHistory from '@/components/GuessHistory.vue'
 import HowToPlay from '@/components/HowToPlay.vue'
@@ -135,8 +135,8 @@ watch(puzzleChanges, async () => {
       <div class="flex flex-col gap-5 px-3 py-5 min-[360px]:px-4 sm:px-6 sm:py-6">
         <header class="flex flex-col items-center gap-1.5 pt-3 text-center">
           <h1 class="flex items-center gap-2.5 text-3xl font-bold tracking-tight">
-            <FingerprintIcon class="size-9 text-muted" />
-            <span class="font-display">fingerprint</span>
+            <PinpointIcon class="size-9 text-ink/85" />
+            <span class="font-display">pinpoint</span>
           </h1>
           <p v-if="loadState === 'ready' && !finished" class="text-sm text-muted tabular-nums">
             {{ guessesUsed }} of {{ MAX_GUESSES }} guesses
@@ -178,7 +178,7 @@ watch(puzzleChanges, async () => {
           <template v-if="!finished">
             <ClueList :clues="puzzle.clues" :revealed-count="game.revealedClues" />
 
-            <GuessHistory v-if="guessesUsed > 0" :guesses="game.guesses" :status="game.status" />
+            <GuessHistory v-if="guessesUsed > 0" :guesses="game.guesses" :ratings="game.ratings" :status="game.status" />
 
             <section aria-label="Make a guess" class="flex flex-col gap-2">
               <GuessForm

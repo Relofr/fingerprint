@@ -26,6 +26,19 @@
   --color-correct-ink: var(--fp-correct-ink);
 }
 
+/*
+ * Temperature chips (player guesses): solid backgrounds, the same in both themes.
+ * Text contrast: white on cold 6.7:1, cool 5.4:1, hot 6.5:1; near-black on warm 10:1.
+ */
+@theme {
+  --color-temp-cold: #1d4ed8;
+  --color-temp-cool: #0e7490;
+  --color-temp-warm: #fbbf24;
+  --color-temp-hot: #b91c1c;
+  --color-temp-on-light: #ffffff;
+  --color-temp-on-warm: #1c1917;
+}
+
 @theme {
   --font-sans: 'Google Sans Variable', 'Google Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Pridi', ui-serif, Georgia, serif;

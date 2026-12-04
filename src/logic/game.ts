@@ -6,16 +6,18 @@ import {
   TOTAL_CLUES,
   UNSOLVED_SCORE_LABEL,
 } from '@/constants/game'
+import { SHARE_SQUARES } from '@/constants/relatedness'
 import { cleanGuess, letterCount, normalizeGuess } from '@/logic/puzzleRules'
-import type { GameState, GuessResult, Puzzle, Score, WordValidator } from '@/types/game'
+import type { GameState, GuessRater, GuessRating, GuessResult, Puzzle, Score, WordValidator } from '@/types/game'
 
 // Text helpers and puzzle validation live in puzzleRules.ts (importable by Node scripts).
-export { cleanGuess, letterCount, normalizeGuess, validatePuzzle, type PuzzleContent } from '@/logic/puzzleRules'
+export { cleanGuess, letterCount, normalizeGuess, titleCase, validatePuzzle, type PuzzleContent } from '@/logic/puzzleRules'
 
 export function createInitialState(puzzleId: string): GameState {
   return {
     puzzleId,
     guesses: [],
+    ratings: [],
     revealedClues: INITIAL_REVEALED_CLUES,
     status: 'playing',
   }
@@ -52,17 +54,25 @@ export function needsWordCheck(state: GameState, puzzle: Puzzle, raw: string): b
   )
 }
 
+/** Temperature for an incorrect guess. A rater can't turn a wrong guess into 'correct'. */
+function rateIncorrect(rate: GuessRater, guess: string): GuessRating {
+  const rating = rate(normalizeGuess(guess))
+  return rating === 'correct' ? null : rating
+}
+
 /**
  * Applies a guess and returns the next state. Never mutates the input.
  * Empty, duplicate, unrecognized-word, and post-game submissions return the
  * same state object and do not consume an attempt. A correct answer is always
- * accepted, even if `isValidWord` would reject it.
+ * accepted, even if `isValidWord` would reject it. `rate` supplies the
+ * temperature shown with an incorrect guess; it never affects the outcome.
  */
 export function submitGuess(
   state: GameState,
   puzzle: Puzzle,
   raw: string,
   isValidWord: WordValidator = () => true,
+  rate: GuessRater = () => null,
 ): GuessResult {
   if (state.status !== 'playing') return { state, outcome: 'finished' }
 
@@ -75,16 +85,18 @@ export function submitGuess(
 
   if (isCorrectGuess(puzzle, display)) {
     return {
-      state: { ...state, guesses, status: 'won', revealedClues: TOTAL_CLUES },
+      state: { ...state, guesses, ratings: [...state.ratings, 'correct'], status: 'won', revealedClues: TOTAL_CLUES },
       outcome: 'won',
     }
   }
 
   if (!isValidWord(display)) return { state, outcome: 'invalid' }
 
+  const ratings = [...state.ratings, rateIncorrect(rate, display)]
+
   if (guesses.length >= MAX_GUESSES) {
     return {
-      state: { ...state, guesses, status: 'lost', revealedClues: TOTAL_CLUES },
+      state: { ...state, guesses, ratings, status: 'lost', revealedClues: TOTAL_CLUES },
       outcome: 'lost',
     }
   }
@@ -93,10 +105,27 @@ export function submitGuess(
     state: {
       ...state,
       guesses,
+      ratings,
       revealedClues: Math.min(TOTAL_CLUES, state.revealedClues + 1),
     },
     outcome: 'incorrect',
   }
+}
+
+/**
+ * Fills in temperatures for guesses made before the puzzle's scores finished
+ * loading. Returns the same state when nothing changes. Clues and status are untouched.
+ */
+export function applyRatings(state: GameState, rate: GuessRater): GameState {
+  let changed = false
+  const ratings = state.guesses.map((guess, index) => {
+    const current = state.ratings[index] ?? null
+    if (current !== null) return current
+    const next = rateIncorrect(rate, guess)
+    if (next !== null) changed = true
+    return next
+  })
+  return changed ? { ...state, ratings } : state
 }
 
 export function remainingGuesses(state: GameState): number {
@@ -119,15 +148,20 @@ export function formatScore(score: Score): string {
 }
 
 /**
- * Spoiler-free result summary suitable for copying: ⬛ for an incorrect guess,
- * 🟩 for the winning guess, and ⬜ for unused guesses.
+ * Spoiler-free result summary suitable for copying. Each guess is a square coloured
+ * by its temperature (🟦 cold, 🟪 cool, 🟨 warm, 🟥 hot), 🟩 for the winning guess,
+ * ⬛ for an incorrect guess without a score, and ⬜ for unused guesses. Includes the puzzle number
+ * ("Pinpoint #12 3/6") when the puzzle has one.
  */
-export function buildShareText(state: GameState): string {
+export function buildShareText(state: GameState, puzzleNumber?: number): string {
   const score = formatScore(calculateScore(state))
   const squares = Array.from({ length: MAX_GUESSES }, (_, index) => {
     if (index >= state.guesses.length) return '⬜'
     const isWinningGuess = state.status === 'won' && index === state.guesses.length - 1
-    return isWinningGuess ? '🟩' : '⬛'
+    if (isWinningGuess) return '🟩'
+    const rating = state.ratings[index] ?? null
+    return rating === null || rating === 'correct' ? '⬛' : SHARE_SQUARES[rating]
   }).join('')
-  return `Fingerprint ${score}\n${squares}`
+  const title = puzzleNumber === undefined ? 'Pinpoint' : `Pinpoint #${puzzleNumber}`
+  return `${title} ${score}\n${squares}`
 }

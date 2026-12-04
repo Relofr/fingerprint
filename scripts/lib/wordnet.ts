@@ -149,6 +149,15 @@ export class WordNet {
   related(id: string, symbol: string): string[] {
     return this.synset(id).pointers.filter((pointer) => pointer.symbol === symbol).map((pointer) => pointer.id);
   }
+
+  /**
+   * Domain tags of a synset: topic (";c", e.g. zoology), region (";r", e.g. Britain), and
+   * usage (";u", e.g. archaism), as the domain synsets' words.
+   */
+  domains(id: string): { topics: string[]; regions: string[]; usages: string[] } {
+    const wordsOf = (symbol: string) => this.related(id, symbol).flatMap((target) => this.synset(target).words);
+    return { topics: wordsOf(";c"), regions: wordsOf(";r"), usages: wordsOf(";u") };
+  }
 }
 
 /** WordNet relations of an answer's intended sense, used to classify clue relationships. */
@@ -170,6 +179,8 @@ export function answerRelations(wordnet: WordNet, synsetId: string): AnswerRelat
   for (const id of lineage) {
     // Parts of the answer and of its near ancestors (a duck inherits a bird's wings).
     for (const part of wordnet.related(id, "%p")) {
+      // Meat is listed as a "part" of animals ("bird" -> its flesh); it is not a feature.
+      if (wordnet.synset(part).lexname === "noun.food") continue;
       parts.add(part);
       for (const sub of wordnet.closure(part, ["~"], 1)) parts.add(sub);
     }

@@ -1,6 +1,6 @@
 # Third-party notices
 
-This file records where Fingerprint's data comes from, the license of each source,
+This file records where Pinpoint's data comes from, the license of each source,
 and the attribution each one requires. It distinguishes material **shipped with the
 game** (notices must travel with every distributed copy) from material used only by
 the **offline clue pipeline** in `scripts/` (never sent to players).
@@ -11,16 +11,21 @@ public or commercial release.
 
 ## Summary
 
-| Source | Used for | Shipped in game | License | Attribution required |
+| Source | Used for | Shipped in game | License | Attribution |
 | --- | --- | --- | --- | --- |
-| Princeton WordNet 3.1 (`wordnet-db` 3.1.14) | Guess dictionary; pipeline senses and relations | Yes (word list) | WordNet License | Yes: copyright notice and license text on all copies |
-| SCOWL, levels 10–70 (`wordlist-english` 1.2.1) | Guess dictionary (inflected forms) | Yes (word list) | SCOWL notices (permissive) | Yes: notices below in supporting documentation |
-| Google Sans (`@fontsource-variable/google-sans` 5.3.2) | UI font | Yes | SIL OFL 1.1 | Yes: copyright and license with the font files |
-| Pridi (`@fontsource/pridi` 5.3.0) | Display font | Yes | SIL OFL 1.1 | Yes: copyright and license with the font files |
-| Datamuse API | Clue candidates, definitions, frequencies | No | Datamuse terms of use (no formal license) | Requested: acknowledge in app documentation |
-| Wiktionary (via Datamuse `md=d`) | Sense labels and definitions in pipeline caches | No | CC BY-SA 4.0 / GFDL | Yes, if the cache files are redistributed |
-| Glasgow Norms (Scott et al., 2019) | Vocabulary familiarity scores | No | CC BY 4.0 | Yes: citation and license link |
+| Princeton WordNet 3.1 (`wordnet-db` 3.1.14) | Guess dictionary; pipeline senses, glosses, domains, relations | Yes (word list) | WordNet License | Done: `public/licenses/WORDNET-LICENSE.txt` and credits page |
+| SCOWL, levels 10–70 (formerly via `wordlist-english` 1.2.1) | Guess dictionary (inflected forms) | Yes (word list) | SCOWL notices (permissive) | Done: `public/licenses/SCOWL-COPYRIGHT.txt` and credits page |
+| Google Sans (`@fontsource-variable/google-sans` 5.3.2) | UI font | Yes | SIL OFL 1.1 | Done: `public/licenses/GOOGLE-SANS-OFL.txt` |
+| Pridi (`@fontsource/pridi` 5.3.0) | Display font | Yes | SIL OFL 1.1 | Done: `public/licenses/PRIDI-OFL.txt` |
+| Datamuse API | Clue candidates, corpus frequencies, reverse associations | No (offline research only) | Datamuse terms of use; no license stated for output | Done: acknowledged on the credits page. **Commercial use unresolved** (below) |
 | all-MiniLM-L6-v2 (Xenova ONNX conversion) | Offline embeddings | No | Apache-2.0 | Only if redistributed |
+
+Removed from the pipeline on 2026-12-03: **Wiktionary** (via Datamuse `md=d`) and the
+**Glasgow Norms**. See "Removed sources" below.
+
+The credits page (`public/licenses/index.html`, linked from the How to play dialog) and the
+license files in `public/licenses/` are copied by Vite into every production build
+(`dist/licenses/`).
 
 ---
 
@@ -34,12 +39,14 @@ working tree; see git history at commit `31600a7`). The tooling combined:
 1. every single-word, lowercase lemma in WordNet's `index.noun`, `index.verb`, `index.adj`,
    and `index.adv` (from `wordnet-db` 3.1.14);
 2. every lowercase single word in SCOWL size levels 10, 20, 35, 40, 50, 55, 60, and 70,
-   in the `english`, `american`, and `british` variants (from `wordlist-english` 1.2.1);
+   in the `english`, `american`, and `british` variants (from `wordlist-english` 1.2.1, since
+   removed from the dependencies: no current script rebuilds the list);
 3. the words "a" and "i", plus the answers and accepted forms of the puzzles at the time.
 
 The word list ships in the production build, so the WordNet and SCOWL notices below must
-accompany distributed copies of the game. A credits or about page that includes or links
-to this file meets that requirement.
+accompany distributed copies of the game. They do: `public/licenses/WORDNET-LICENSE.txt` and
+`public/licenses/SCOWL-COPYRIGHT.txt` (verbatim copies of the package files) are copied into
+`dist/licenses/`, and the credits page summarizes them.
 
 #### WordNet
 
@@ -174,100 +181,81 @@ these lists.
 
 ### Fonts
 
-Bundled into the production build by Vite from the Fontsource packages.
+Bundled into the production build by Vite from the Fontsource packages. The OFL requires
+the copyright notice and license to accompany redistributed font files; both license
+files ship in `dist/licenses/`.
 
-- **Google Sans**: Copyright 2017 Google, Inc. All Rights Reserved. SIL Open Font License 1.1.
-  License text: `node_modules/@fontsource-variable/google-sans/LICENSE`.
-- **Pridi**: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com). SIL Open Font License 1.1.
-  License text: `node_modules/@fontsource/pridi/LICENSE`.
+- **Google Sans**: Copyright 2017 Google, Inc. All Rights Reserved. SIL Open Font License 1.1
+  (`public/licenses/GOOGLE-SANS-OFL.txt`, copied from the package's LICENSE).
+- **Pridi**: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com). SIL Open Font License 1.1
+  (`public/licenses/PRIDI-OFL.txt`, copied from the package's LICENSE).
 
-The OFL requires the copyright notice and license to accompany the font files when they
-are redistributed. The build currently emits the font files without them; add the two
-LICENSE files to the deployed site (or a credits page) before release.
+If either font package is upgraded, copy its LICENSE file over the one in `public/licenses/`.
 
 ---
 
 ## Offline clue pipeline only (not shipped)
 
-These sources feed `scripts/` (`expand-candidates.ts`, `validate-associations.ts`,
-`generate-games.ts`). The generated games (`scripts/games-preview.json`) contain only
-answer words, accepted plural forms, and single-word or short-phrase clues. They contain
-no definition text, ratings, or embeddings from these sources.
+```text
+npm run fetch:associations     network: Datamuse -> scripts/cache/datamuse.json
+npm run validate:associations  offline: WordNet + cache -> scripts/build/associations-validated.json
+                               (downloads the embedding model on first use)
+npm run generate:games         offline: -> scripts/games-preview.json (words only)
+```
 
-The intermediate files **do** contain third-party material. Keep that in mind before
-committing them to a public repository or sharing them:
+The generated games contain only answer words, accepted plural forms, and single-word or
+short-phrase clues: no definition text, scores, or embeddings from these sources.
 
-| File | Contains |
+The caches and build outputs **do** contain third-party material and stay local. They are
+excluded from git by `.gitignore`:
+
+| Path | Contains |
 | --- | --- |
-| `scripts/datamuse-cache.json`, `scripts/reverse-cache.json`, `scripts/associations.json`, `scripts/enriched-associations.json` | Raw Datamuse responses, including Wiktionary and WordNet definition text |
-| `scripts/candidates-expanded.json`, `scripts/associations-validated.json`, `scripts/validation-report.json`, `scripts/game-generation-report*.json` | Wiktionary and WordNet sense text, Datamuse scores, Glasgow-derived familiarity values |
-| `scripts/embedding-cache.json` | Model embeddings of words and definition text |
-| `scripts/data/glasgow-norms/download/` | The unmodified Glasgow Norms supplementary files |
+| `scripts/cache/datamuse.json` | Raw Datamuse responses (words, scores, part-of-speech and frequency tags; no definitions) |
+| `scripts/cache/embeddings.{json,bin}` | Model embeddings of words, WordNet glosses, and our own definitions |
+| `scripts/build/*.json` | Scored candidates and reports, including WordNet gloss text and Datamuse scores |
 
 ### Datamuse API
 
-<https://www.datamuse.com/api/>, queried by `scripts/fetch-associations.ts`,
-`scripts/enrich-associations.ts`, `scripts/expand-candidates.ts`, and
-`scripts/generate-games.ts`. Responses are cached so repeated runs make no new requests.
+<https://www.datamuse.com/api/>. Only `scripts/fetch-associations.ts` makes requests;
+validation and generation read the cache. Requested metadata is limited to parts of speech
+and corpus frequency (`md=p`, `md=f`, `md=pf`); definitions (`md=d`) are no longer requested.
 
-Terms, quoted from the API page:
+Terms, quoted from the API page (checked 2026-12-03):
 
 - "Until Feburary 1, 2027, you can use this service without restriction and without an
   API key for up to 100,000 requests per day." (spelling as on the page)
 - "starting February 1, 2027, an API key will be required in all requests, and access will
   be limited to 100,000 requests per day per API key."
+- "If you'd like to use this in a customer-facing application, or if you need a custom
+  vocabulary, or if you plan to make more than 100,000 requests per day, please describe
+  your application (and a traffic estimate) in a message to us."
 - "If you use the API within a publicly available app, kindly acknowledge the Datamuse API
   within your app's documentation."
 
-The page states no formal license for the API's output. It names its underlying sources:
-the CMU Pronouncing Dictionary, Google Books Ngrams (language model and `md=f`
-frequencies), WordNet 3.0 (lexical relations), Wiktionary and WordNet (definitions,
-`md=d`), word2vec (`topics` reranking and `ml` backfill), and the Paraphrase Database.
-The page gives no license for these individual sources.
+Not stated on the page: how an API key is passed, any pricing, any license for or ownership
+of the returned data, and any terms on caching it. The page lists its underlying sources
+(CMU Pronouncing Dictionary, Google Books Ngrams, WordNet 3.0, Wiktionary and WordNet
+definitions, word2vec, Paraphrase Database, OneLook dictionaries) without their licenses.
 
-**Action:** the pipeline makes unauthenticated requests. After 2027-02-01 it needs an
-API key for any uncached query.
-
-### Wiktionary (via Datamuse)
-
-Definitions with usage labels (for example "(zoology)", "(archaic)") arrive through
-Datamuse's `md=d` metadata. The pipeline uses them to detect specialist, dated, regional,
-and secondary-sense vocabulary, and to list the answers' alternative meanings. Wiktionary
-text is licensed CC BY-SA 4.0 (and GFDL for most content) under the Wikimedia Foundation's
-terms; this was not re-verified on 2026-12-03. Redistributing the cache or report files
-listed above would require attribution to Wiktionary contributors and share-alike
-licensing of those files.
+**API key:** set `DATAMUSE_API_KEY` in the shell environment (or a git-ignored `.env`).
+It is read only by Node scripts, never by Vite (no `VITE_` prefix), and is never written
+to caches or logs. Because Datamuse has not documented the mechanism, it is sent as a
+query parameter named by `DATAMUSE_API_KEY_PARAM` (default `key`); adjust once Datamuse
+issues keys.
 
 ### Princeton WordNet 3.1 (pipeline use)
 
-`scripts/lib/wordnet.ts` reads `wordnet-db` locally for senses, glosses, lexicographer
-categories, hypernyms, part/substance relations, and derivations. Same license and notice
-as in the dictionary section above.
-
-### Glasgow Norms
-
-Scott, G. G., Keitel, A., Becirspahic, M., Yao, B., & Sereno, S. C. (2019). The Glasgow
-Norms: Ratings of 5,500 words on nine scales. *Behavior Research Methods*, 51(3),
-1258–1270. <https://doi.org/10.3758/s13428-018-1099-3>
-
-- License: Creative Commons Attribution 4.0 International,
-  <https://creativecommons.org/licenses/by/4.0/>, as stated on the open-access article
-  (PMC6538586; Europe PMC metadata: open access, "cc by").
-- Obtained: 2026-12-03 from Europe PMC's supplementary files service,
-  <https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6538586/supplementaryFiles>,
-  stored unmodified in `scripts/data/glasgow-norms/download/` (see `SOURCE.md` there).
-- Used: familiarity (FAM) and age-of-acquisition (AOA) means only, in
-  `scripts/lib/familiarity.ts`, to compute familiarity scores. Changes: none to the data
-  file; the scores are derived values.
+`scripts/lib/wordnet.ts` reads `wordnet-db` locally for senses, glosses, domain tags,
+lexicographer categories, hypernyms, part/substance relations, and derivations. Same license
+and notice as in the dictionary section above.
 
 ### Sentence embedding model
 
 - `Xenova/all-MiniLM-L6-v2` (<https://huggingface.co/Xenova/all-MiniLM-L6-v2>), an ONNX
-  conversion of `sentence-transformers/all-MiniLM-L6-v2`
-  (<https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2>). Both model cards list
-  the license as Apache-2.0.
-- Downloaded at run time by `@huggingface/transformers` into its local cache. It runs only
-  offline in the pipeline and is not redistributed.
+  conversion of `sentence-transformers/all-MiniLM-L6-v2`. Both model cards list Apache-2.0.
+- Downloaded by `@huggingface/transformers` only when `validate:associations` needs new
+  embeddings. Not redistributed.
 
 ### Pipeline libraries
 
@@ -277,23 +265,60 @@ Norms: Ratings of 5,500 words on nine scales. *Behavior Research Methods*, 51(3)
 
 ---
 
-## Considered and not used
+## Removed sources
 
-| Source | Status | Reason |
-| --- | --- | --- |
-| Small World of Words, English (SWOW-EN18) | Not downloaded or used | CC BY-NC-ND 3.0 (no commercial use, no derivatives). Declined by the product owner on 2026-12-03 because ads are a possible future feature. |
-| Word prevalence norms (Brysbaert et al., 2019) | Not downloaded | Article not open access; no license for the data could be verified. |
-| USF Free Association Norms; Edinburgh Associative Thesaurus | Not used | Official pages could not be reached to verify terms. |
+### Wiktionary (removed 2026-12-03)
+
+Previously, definitions with usage labels arrived through Datamuse `md=d` and were used to
+list the answers' other meanings and to flag specialist or secondary-sense clues. That role
+now comes from WordNet's own senses, domain tags, and sense ranks.
+
+Clean-up performed:
+
+- 3,100 cached `md=d` responses were removed from the active Datamuse cache. The remaining
+  2,683 responses, merged with the 1,289 legacy reverse lookups and the 20 original
+  association lists (3,992 in total), contain no definition text.
+- 275 embeddings of Wiktionary definition text were removed from the embedding cache.
+- All intermediate files containing Wiktionary text (`candidates-expanded.json`,
+  `associations-validated.json`, `validation-report.json`, generation reports) were deleted
+  from the working tree and rebuilt without it.
+
+Remaining obligations, **not** resolved by removing the source: the private archive
+`C:\Users\Kyle\fingerprint-private-archive\clue-pipeline-data-2026-12-03.tar.gz` still
+contains Wiktionary text (CC BY-SA 4.0 / GFDL under Wikimedia's terms; not re-verified).
+Keep it private, or attribute and share-alike if it is ever distributed. Earlier preview
+games (`scripts/games-preview.v1.json`) were selected with help from Wiktionary-derived
+signals, though they contain only words.
+
+### Glasgow Norms (removed 2026-12-03)
+
+Scott, G. G., Keitel, A., Becirspahic, M., Yao, B., & Sereno, S. C. (2019). The Glasgow
+Norms: Ratings of 5,500 words on nine scales. *Behavior Research Methods*, 51(3),
+1258–1270. <https://doi.org/10.3758/s13428-018-1099-3>. CC BY 4.0.
+
+Used briefly for familiarity scores; removed from the pipeline and the working tree. A copy
+remains in the private archive above. No current output depends on it.
+
+### Considered and not used
+
+| Source | Reason |
+| --- | --- |
+| Small World of Words, English (SWOW-EN18) | CC BY-NC-ND 3.0 (no commercial use, no derivatives); declined 2026-12-03 because ads are a possible future feature. |
+| Word prevalence norms (Brysbaert et al., 2019) | No license for the data could be verified. |
+| USF Free Association Norms; Edinburgh Associative Thesaurus | Official pages could not be reached to verify terms. |
 
 ---
 
-## Suggested credits text
+## Outstanding licensing concerns
 
-For a credits or about page in the game:
-
-> Fingerprint's word list is built from Princeton WordNet (WordNet 3.0 Copyright 2006 by
-> Princeton University; all rights reserved) and SCOWL by Kevin Atkinson
-> (Copyright 2000-2016 Kevin Atkinson; VarCon Copyright 2016 Benjamin Titze; Ispell
-> word lists Copyright 1993 Geoff Kuenning). Full notices: THIRD_PARTY_NOTICES.md.
-> Clue research used the Datamuse API, Wiktionary, and the Glasgow Norms
-> (Scott et al., 2019, CC BY 4.0). Fonts: Google Sans and Pridi (SIL Open Font License 1.1).
+1. **Datamuse commercial use and output rights (unresolved).** Datamuse asks to be contacted
+   before use in customer-facing applications and states no license for its output. The
+   game's clues were selected from Datamuse results. Contact Datamuse (via the OneLook
+   feedback form linked from the API page) describing Pinpoint before any public or
+   commercial release, and record the answer here.
+2. **Datamuse's upstream sources.** Datamuse builds on Google Books Ngrams, word2vec, the
+   Paraphrase Database, and others, whose terms the API page does not state. Whether they
+   affect use of the API's output is part of question 1.
+3. **API key mechanism.** The parameter name is a placeholder until Datamuse documents it.
+4. **Private archive.** Contains Wiktionary text and raw caches; it must stay private.
+5. **Re-check before release.** All terms were last checked on 2026-12-03.

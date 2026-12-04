@@ -1,4 +1,4 @@
-# Fingerprint
+# Pinpoint
 
 A small word guessing game. One clue is visible at the start, each wrong guess unlocks
 another, and you have six tries to name the secret word.
@@ -15,9 +15,41 @@ npm run dev         # dev server
 npm test            # Vitest: game logic, puzzle loading, dictionary, storage
 npm run type-check  # vue-tsc
 npm run build       # type-check + production build (static files, deploy anywhere)
-npm run fetch:associations    # fetch Datamuse associations for scripts/words.json
-npm run enrich:associations   # score associations as clue candidates
 ```
+
+## Clue pipeline
+
+Three explicitly run steps turn `scripts/words.json` (answers) and
+`scripts/word-definitions.json` (their intended meanings) into preview games:
+
+```sh
+npm run fetch:associations     # network: Datamuse responses -> scripts/cache/datamuse.json
+npm run validate:associations  # offline: assemble + score candidates -> scripts/build/
+                               # (embeds new texts; downloads the model on first use)
+npm run generate:games         # offline, ~1 s: six clues per answer -> scripts/games-preview.json
+```
+
+Only `fetch:associations` uses the network, and it skips anything already cached, so adding
+answers fetches only what they need. `generate:games` never makes requests or loads the
+embedding model; if something is missing it says which command to run. Settings live in
+`scripts/config.ts`. Caches and build outputs are git-ignored; preview games are never
+copied into `src/data/games.json` automatically. Set `DATAMUSE_API_KEY` to send an API key
+(required by Datamuse from 2027-02-01). See `THIRD_PARTY_NOTICES.md` for data sources,
+licenses, and open questions.
+
+Options (pass the same ones to all three steps, after `--`):
+
+- `--batch=<name>` reads `scripts/batches/<name>/{words,word-definitions}.json` and writes
+  that batch's own preview and build files.
+- `--description-evidence=fetch|cached|withheld` sets how much Datamuse evidence candidates
+  found only in an enriched description get: `fetch` requests lookups for them, `cached`
+  uses only responses already cached, `withheld` uses none (no description-related
+  requests). Given explicitly, outputs go to `build/description-<mode>/` and
+  `games-preview.description-<mode>.json`.
+
+`generate:games` refuses validated data built from different inputs (word list,
+definitions, descriptions, validation settings, or schema version): rerun
+`validate:associations` after editing any of them.
 
 > **Windows note:** run tests from a path with an uppercase drive letter (`C:\...`).
 > Vitest fails with `Cannot read properties of undefined (reading 'config')` when the
@@ -42,4 +74,6 @@ Each record needs six clues; records that break the rules in `src/logic/puzzleRu
 - `src/storage/`: LocalStorage access (theme, recent answers, instructions seen)
 - `src/composables/useGame.ts`: UI-facing state orchestration (loading, guessing, next puzzle)
 - `src/components/`, `src/views/`: presentation only
-- `scripts/`: word list and Datamuse association tooling for generating games
+- `scripts/`: the clue pipeline (`fetch-associations.ts`, `validate-associations.ts`,
+  `generate-games.ts`, `config.ts`, and shared code in `scripts/lib/`)
+- `public/licenses/`: credits page and third-party license files shipped with every build

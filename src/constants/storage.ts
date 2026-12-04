@@ -1,5 +1,5 @@
 /** Prefix applied to every LocalStorage key owned by the app. */
-export const STORAGE_NAMESPACE = 'fingerprint'
+export const STORAGE_NAMESPACE = 'pinpoint'
 
 /** How many recent answers to remember and ask the puzzle API to avoid. */
 export const RECENT_ANSWERS_LIMIT = 30

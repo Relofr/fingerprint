@@ -1,32 +1,18 @@
 // Local sentence embeddings (Xenova/all-MiniLM-L6-v2, mean pooling, normalized), with a
 // text-keyed disk cache so repeated words and reruns never re-embed.
-import { pipeline, type FeatureExtractionPipeline } from "@huggingface/transformers";
-import { readJSON, saveJSON } from "./common.ts";
+//
+// Cache format (scripts/cache/): embeddings.json = { model, dimensions, texts[] } and
+// embeddings.bin = the vectors as consecutive little-endian float32 values, in `texts`
+// order. Binary storage loads quickly and keeps the files compact.
+import fs from "node:fs/promises";
+import { readJSON } from "./common.ts";
 
 export const MODEL = "Xenova/all-MiniLM-L6-v2";
 
-interface CacheFile {
+interface IndexFile {
   model: string;
-  vectors: Record<string, string>;
-}
-
-let extractor: Promise<FeatureExtractionPipeline> | null = null;
-
-/** Loads the model once per process. */
-function getExtractor(): Promise<FeatureExtractionPipeline> {
-  extractor ??= pipeline("feature-extraction", MODEL, { dtype: "fp32" });
-  return extractor;
-}
-
-function encodeVector(vector: Float32Array): string {
-  return Buffer.from(vector.buffer, vector.byteOffset, vector.byteLength).toString("base64");
-}
-
-function decodeVector(encoded: string): Float32Array {
-  const bytes = Buffer.from(encoded, "base64");
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  return new Float32Array(copy.buffer);
+  dimensions: number;
+  texts: string[];
 }
 
 /** Cosine similarity of two unit vectors. */
@@ -36,33 +22,42 @@ export function cosine(a: Float32Array, b: Float32Array): number {
   return sum;
 }
 
+export class MissingEmbeddingsError extends Error {}
+
 export interface EnsureOptions {
   batchSize?: number;
-  /** Save the cache after this many new vectors (the file gets large). */
+  /** Save after this many new vectors (and always at the end). */
   saveEvery?: number;
 }
 
 export class EmbeddingStore {
   private readonly vectors = new Map<string, Float32Array>();
-  private readonly file: string;
+  private readonly indexFile: string;
+  private readonly binFile: string;
+  private dirty = false;
 
-  private constructor(file: string) {
-    this.file = file;
+  private constructor(directory: string) {
+    this.indexFile = `${directory}/embeddings.json`;
+    this.binFile = `${directory}/embeddings.bin`;
   }
 
-  static async load(file: string): Promise<EmbeddingStore> {
-    const store = new EmbeddingStore(file);
-    const cache = await readJSON<unknown>(file, null);
-    if (cache === null) return store;
-    // Never discard an existing cache: a later save would overwrite it.
-    if (typeof cache !== "object" || typeof (cache as CacheFile).vectors !== "object" || (cache as CacheFile).vectors === null) {
-      throw new Error(`${file} is not an embedding cache ({ model, vectors }). Move it aside to rebuild it.`);
+  /** Loads the cache in `directory` (empty when absent). Refuses a cache from another model. */
+  static async load(directory: string): Promise<EmbeddingStore> {
+    const store = new EmbeddingStore(directory);
+    const index = await readJSON<IndexFile | null>(store.indexFile, null);
+    if (!index) return store;
+    if (index.model !== MODEL) {
+      throw new Error(`${store.indexFile} holds embeddings from "${index.model}", not "${MODEL}". Move the cache aside to rebuild it.`);
     }
-    const { model, vectors } = cache as CacheFile;
-    if (model !== MODEL) {
-      throw new Error(`${file} holds embeddings from "${model}", not "${MODEL}". Move it aside (or change MODEL back) to avoid mixing models.`);
+    const bytes = await fs.readFile(store.binFile);
+    const expected = index.texts.length * index.dimensions * 4;
+    if (bytes.byteLength !== expected) {
+      throw new Error(`${store.binFile} has ${bytes.byteLength} bytes; its index expects ${expected}. The cache is inconsistent.`);
     }
-    for (const [text, encoded] of Object.entries(vectors)) store.vectors.set(text, decodeVector(encoded));
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    const all = new Float32Array(copy.buffer);
+    index.texts.forEach((text, i) => store.vectors.set(text, all.subarray(i * index.dimensions, (i + 1) * index.dimensions)));
     return store;
   }
 
@@ -76,23 +71,39 @@ export class EmbeddingStore {
 
   get(text: string): Float32Array {
     const vector = this.vectors.get(text);
-    if (!vector) throw new Error(`Missing embedding for "${text}"`);
+    if (!vector) throw new MissingEmbeddingsError(`Missing embedding for "${text}".`);
     return vector;
   }
 
-  /** Embeds every text not already cached, in batches, saving periodically. */
-  async ensure(texts: Iterable<string>, options: EnsureOptions = {}): Promise<void> {
+  /** Texts (from `texts`) without a cached vector. */
+  missing(texts: Iterable<string>): string[] {
+    return [...new Set(texts)].filter((text) => text !== "" && !this.vectors.has(text));
+  }
+
+  /** Removes the given texts (to invalidate entries derived from a removed source). */
+  delete(texts: Iterable<string>): number {
+    let removed = 0;
+    for (const text of texts) if (this.vectors.delete(text)) removed++;
+    if (removed > 0) this.dirty = true;
+    return removed;
+  }
+
+  /** Adds vectors computed elsewhere (used when migrating an older cache format). */
+  set(text: string, vector: Float32Array): void {
+    this.vectors.set(text, vector);
+    this.dirty = true;
+  }
+
+  /** Embeds every text not already cached, in length-sorted batches. Loads the model only if needed. */
+  async ensure(texts: Iterable<string>, options: EnsureOptions = {}): Promise<number> {
     const batchSize = options.batchSize ?? 64;
-    const saveEvery = options.saveEvery ?? 2048;
-    const missing = [...new Set(texts)].filter((text) => text !== "" && !this.vectors.has(text));
-    if (missing.length === 0) {
-      console.log(`Embeddings: all ${this.vectors.size} cached.`);
-      return;
-    }
+    const saveEvery = options.saveEvery ?? 8192;
+    const missing = this.missing(texts);
+    if (missing.length === 0) return 0;
 
     console.log(`Embeddings: ${missing.length} to compute (${this.vectors.size} cached). Loading ${MODEL}...`);
-    const extract = await getExtractor();
-    // Similar lengths per batch means less padding.
+    const { pipeline } = await import("@huggingface/transformers");
+    const extract = await pipeline("feature-extraction", MODEL, { dtype: "fp32" });
     missing.sort((a, b) => a.length - b.length);
 
     let sinceSave = 0;
@@ -102,22 +113,31 @@ export class EmbeddingStore {
       const data = tensor.data as Float32Array;
       const dims = tensor.dims[1] ?? data.length / batch.length;
       batch.forEach((text, index) => this.vectors.set(text, data.slice(index * dims, (index + 1) * dims)));
-
+      this.dirty = true;
       sinceSave += batch.length;
       if (sinceSave >= saveEvery) {
         await this.save();
         sinceSave = 0;
       }
-      const done = Math.min(start + batchSize, missing.length);
-      process.stdout.write(`\r  embedded ${done}/${missing.length}`);
+      process.stdout.write(`\r  embedded ${Math.min(start + batchSize, missing.length)}/${missing.length}`);
     }
     process.stdout.write("\n");
     await this.save();
+    return missing.length;
   }
 
+  /** Writes the cache if it changed (temp files, then rename). */
   async save(): Promise<void> {
-    const vectors: Record<string, string> = {};
-    for (const [text, vector] of this.vectors) vectors[text] = encodeVector(vector);
-    await saveJSON(this.file, { model: MODEL, vectors } satisfies CacheFile, 0);
+    if (!this.dirty) return;
+    const texts = [...this.vectors.keys()];
+    const dimensions = this.vectors.values().next().value?.length ?? 384;
+    const all = new Float32Array(texts.length * dimensions);
+    texts.forEach((text, i) => all.set(this.vectors.get(text) ?? new Float32Array(dimensions), i * dimensions));
+    await fs.mkdir(this.indexFile.replace(/\/[^/]+$/, ""), { recursive: true });
+    await fs.writeFile(`${this.binFile}.tmp`, Buffer.from(all.buffer, all.byteOffset, all.byteLength));
+    await fs.writeFile(`${this.indexFile}.tmp`, JSON.stringify({ model: MODEL, dimensions, texts } satisfies IndexFile));
+    await fs.rename(`${this.binFile}.tmp`, this.binFile);
+    await fs.rename(`${this.indexFile}.tmp`, this.indexFile);
+    this.dirty = false;
   }
 }

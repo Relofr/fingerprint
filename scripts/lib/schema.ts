@@ -4,8 +4,8 @@
 
 /** Bump when a file's required fields change. Written into each entry as `schemaVersion`. */
 export const SCHEMA_VERSIONS = {
-  expanded: 2,
-  validated: 2,
+  /** v7: scores.descriptive. v6: inputHash (stale-input check). v5: unified scores.strength + strengthSource. v4: describesAnswer. */
+  validated: 7,
 } as const;
 
 export interface ShapeSpec {

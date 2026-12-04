@@ -10,6 +10,7 @@ import {
   letterCount,
   needsWordCheck,
   normalizeGuess,
+  titleCase,
   remainingGuesses,
   submitGuess,
   validatePuzzle,
@@ -30,7 +31,7 @@ function play(guesses: string[], state: GameState = createInitialState(puzzle.id
 describe('createInitialState', () => {
   it('starts playing with the initial clues revealed and no guesses', () => {
     const state = createInitialState('abc')
-    expect(state).toEqual({ puzzleId: 'abc', guesses: [], revealedClues: 1, status: 'playing' })
+    expect(state).toEqual({ puzzleId: 'abc', guesses: [], ratings: [], revealedClues: 1, status: 'playing' })
     expect(INITIAL_REVEALED_CLUES).toBe(1)
     expect(remainingGuesses(state)).toBe(MAX_GUESSES)
   })
@@ -194,16 +195,28 @@ describe('scoring', () => {
 describe('buildShareText', () => {
   it('is spoiler-free and shows the attempt pattern', () => {
     const text = buildShareText(play(['car', 'bike']))
-    expect(text).toBe('Fingerprint 2/6\n⬛🟩⬜⬜⬜⬜')
+    expect(text).toBe('Pinpoint 2/6\n⬛🟩⬜⬜⬜⬜')
     expect(text).not.toContain(puzzle.id)
     expect(text.toLowerCase()).not.toContain('bike')
     expect(text.toLowerCase()).not.toContain('car')
   })
 
+  it('includes the puzzle number when the puzzle has one', () => {
+    expect(buildShareText(play(['car', 'bike']), 12)).toBe('Pinpoint #12 2/6\n⬛🟩⬜⬜⬜⬜')
+  })
+
   it('shows X/6 for a loss', () => {
     expect(buildShareText(play(['ant', 'bee', 'cat', 'dog', 'elk', 'fox']))).toBe(
-      'Fingerprint X/6\n⬛⬛⬛⬛⬛⬛',
+      'Pinpoint X/6\n⬛⬛⬛⬛⬛⬛',
     )
+  })
+})
+
+describe('titleCase', () => {
+  it('capitalizes every word of an answer', () => {
+    expect(titleCase('duck')).toBe('Duck')
+    expect(titleCase('  ICE   cream ')).toBe('Ice Cream')
+    expect(titleCase('jack-o-lantern')).toBe('Jack-O-Lantern')
   })
 })
 

@@ -1,10 +1,13 @@
 import { computed, onScopeDispose, ref, shallowRef } from 'vue'
 import { copyText } from '@/composables/copyText'
 import { MIN_GUESS_LETTERS } from '@/constants/game'
-import { loadDictionary } from '@/data/dictionary/dictionary'
+import { TEMPERATURE_LABELS } from '@/constants/relatedness'
+import { loadDictionary, type Dictionary } from '@/data/dictionary/dictionary'
 import { fetchPuzzle, PuzzleLoadError } from '@/data/puzzleDatabase'
+import { loadRelatedness } from '@/data/relatedness'
 import { createWordValidator } from '@/logic/dictionary'
 import {
+  applyRatings,
   buildShareText,
   calculateScore,
   createInitialState,
@@ -17,7 +20,8 @@ import {
   submitGuess,
 } from '@/logic/game'
 import { loadRecentAnswers, rememberAnswer } from '@/storage/recentAnswers'
-import type { GameState, GuessOutcome, Puzzle, WordValidator } from '@/types/game'
+import type { RelatednessTable } from '@/logic/relatedness'
+import type { GameState, GuessOutcome, GuessRater, GuessRating, Puzzle, WordValidator } from '@/types/game'
 
 export type FeedbackTone = 'neutral' | 'error' | 'success'
 
@@ -29,6 +33,11 @@ export interface Feedback {
 export type CopyStatus = 'idle' | 'copied' | 'failed'
 
 export type LoadState = 'loading' | 'ready' | 'error'
+
+/** " (Warm)" for announcements; empty when the guess has no temperature. */
+function describeRating(rating: GuessRating): string {
+  return rating === null || rating === 'correct' ? '' : ` (${TEMPERATURE_LABELS[rating]})`
+}
 
 function describeOutcome(
   outcome: GuessOutcome,
@@ -48,14 +57,16 @@ function describeOutcome(
       return { message: `“${guess.trim()}” isn't in the word list.`, tone: 'error' }
     case 'finished':
       return null
-    case 'incorrect':
+    case 'incorrect': {
+      const temperature = describeRating(game.ratings.at(-1) ?? null)
       return {
         message:
           game.revealedClues > before.revealedClues
-            ? `Not “${guess.trim()}”. Clue ${game.revealedClues} unlocked.`
-            : `Not “${guess.trim()}”.`,
+            ? `Not “${guess.trim()}”${temperature}. Clue ${game.revealedClues} unlocked.`
+            : `Not “${guess.trim()}”${temperature}.`,
         tone: 'neutral',
       }
+    }
     case 'won':
       return { message: `Correct! The answer is ${puzzle.answer}.`, tone: 'success' }
     case 'lost':
@@ -83,12 +94,15 @@ export function useGame() {
 
   /** Real-word check for the current puzzle (bundled dictionary plus its answers). */
   let isRealWord: WordValidator | null = null
+  /** Temperature lookup for the current puzzle; set once its scores file loads. */
+  let relatedness: RelatednessTable | null = null
+  const rate: GuessRater = (normalized) => relatedness?.rate(normalized) ?? null
   let loadVersion = 0
 
   const finished = computed(() => (game.value ? isFinished(game.value) : false))
   const guessesLeft = computed(() => (game.value ? remainingGuesses(game.value) : 0))
   const scoreLabel = computed(() => (game.value ? formatScore(calculateScore(game.value)) : ''))
-  const shareText = computed(() => (game.value ? buildShareText(game.value) : ''))
+  const shareText = computed(() => (game.value ? buildShareText(game.value, puzzle.value?.number) : ''))
 
   /** Loads a new puzzle. Results of superseded loads are ignored. */
   async function loadPuzzle(): Promise<void> {
@@ -100,6 +114,7 @@ export function useGame() {
     puzzle.value = null
     game.value = null
     isRealWord = null
+    relatedness = null
     checkDraft('')
 
     try {
@@ -107,7 +122,8 @@ export function useGame() {
       if (version !== loadVersion) return
       // Remember it now, so even an abandoned puzzle isn't served again soon.
       rememberAnswer(next.answer)
-      isRealWord = createWordValidator(dictionary, next)
+      isRealWord = createWordValidator(dictionary.indexes, next)
+      void loadTemperatures(next.id, dictionary, version)
       puzzle.value = next
       game.value = createInitialState(next.id)
       loadState.value = 'ready'
@@ -120,6 +136,17 @@ export function useGame() {
     }
   }
 
+  /**
+   * Fetches the puzzle's relatedness scores in the background; play starts without
+   * waiting. Guesses made before they arrive are rated once they do.
+   */
+  async function loadTemperatures(puzzleId: string, dictionary: Dictionary, version: number): Promise<void> {
+    const table = await loadRelatedness(puzzleId, dictionary)
+    if (version !== loadVersion || !table) return
+    relatedness = table
+    if (game.value) game.value = applyRatings(game.value, rate)
+  }
+
   /** Submits a guess. Resolves to null if ignored (no puzzle loaded). */
   async function guess(raw: string): Promise<GuessOutcome | null> {
     const currentPuzzle = puzzle.value
@@ -128,7 +155,7 @@ export function useGame() {
     if (!currentPuzzle || !before || !validator) return null
 
     const realWord = needsWordCheck(before, currentPuzzle, raw) ? validator(raw) : true
-    const result = submitGuess(before, currentPuzzle, raw, () => realWord)
+    const result = submitGuess(before, currentPuzzle, raw, () => realWord, rate)
     if (result.state !== before) game.value = result.state
     feedback.value = describeOutcome(result.outcome, raw, before, result.state, currentPuzzle)
     return result.outcome
