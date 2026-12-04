@@ -61,3 +61,7 @@ scripts/data/
 
 # Relatedness embedding cache (rebuilt by `npm run relatedness -- embed`)
 scripts/relatedness/cache/
+
+# ConceptNet pipeline: raw dataset and extracted cache (local only, rebuilt by conceptnet:extract)
+scripts/conceptnet/raw/
+scripts/conceptnet/cache/

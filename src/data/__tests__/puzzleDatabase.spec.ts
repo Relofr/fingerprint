@@ -11,22 +11,22 @@ describe('parseGames', () => {
 
   it('keeps valid records and skips malformed ones', () => {
     const good = {
-      id: 'anchor',
+      id: 12,
       answer: 'Anchor',
       acceptedAnswers: ['anchors'],
       clues: ['Heavy', 'Keeps you grounded', 'Made of iron', 'On a chain', 'Sailor tattoo', 'Dropped at sea'],
     }
-    const text = JSON.stringify([good, { ...good, id: 'short', clues: ['one'] }, null, 'nope'])
-    expect(parseGames(text).map((p) => p.id)).toEqual(['anchor'])
+    const text = JSON.stringify([good, { ...good, id: 13, clues: ['one'] }, null, 'nope'])
+    expect(parseGames(text).map((p) => p.id)).toEqual([12])
   })
 
   it('displays every answer in title case', () => {
     const clues = ['Cold', 'Scoop', 'Cone', 'Melts fast', 'Summer treat', 'Frozen dessert']
-    const [puzzle] = parseGames(JSON.stringify([{ id: 'x', answer: 'ice cream', acceptedAnswers: ['icecream'], clues }]))
+    const [puzzle] = parseGames(JSON.stringify([{ id: 1, answer: 'ice cream', acceptedAnswers: ['icecream'], clues }]))
     expect(puzzle?.answer).toBe('Ice Cream')
   })
 
-  it('reads an optional positive whole puzzle number and ignores invalid ones', () => {
+  it('requires a positive integer id and keeps only the first puzzle for a repeated id', () => {
     const base = {
       answer: 'Anchor',
       acceptedAnswers: ['anchors'],
@@ -34,21 +34,31 @@ describe('parseGames', () => {
     }
     const puzzles = parseGames(
       JSON.stringify([
-        { ...base, id: 'a', number: 12 },
-        { ...base, id: 'b' },
-        { ...base, id: 'c', number: 0 },
-        { ...base, id: 'd', number: '7' },
+        { ...base, id: 12 },
+        { ...base, id: 'anchor' },
+        { ...base, id: 0 },
+        { ...base, id: 1.5 },
+        { ...base, id: 12, answer: 'Kettle' },
+        { ...base, id: 3 },
       ]),
     )
-    expect(puzzles.map((p) => p.number)).toEqual([12, undefined, undefined, undefined])
+    expect(puzzles.map((p) => p.id)).toEqual([12, 3])
+  })
+
+  it('reads the production games file: unique numeric ids, every puzzle valid', async () => {
+    const { default: records } = await import('@/data/games.json')
+    const puzzles = parseGames(JSON.stringify(records))
+    expect(puzzles).toHaveLength(records.length)
+    expect(new Set(puzzles.map((p) => p.id)).size).toBe(puzzles.length)
+    expect(puzzles.every((p) => Number.isInteger(p.id) && p.id > 0)).toBe(true)
   })
 })
 
 describe('pickPuzzle', () => {
   const sample = [
-    { id: '1', answer: 'Anchor', acceptedAnswers: [], clues: ['a', 'b', 'c', 'd', 'e', 'f'] },
-    { id: '2', answer: 'Kettle', acceptedAnswers: [], clues: ['a', 'b', 'c', 'd', 'e', 'f'] },
-    { id: '3', answer: 'Lantern', acceptedAnswers: [], clues: ['a', 'b', 'c', 'd', 'e', 'f'] },
+    { id: 1, answer: 'Anchor', acceptedAnswers: [], clues: ['a', 'b', 'c', 'd', 'e', 'f'] },
+    { id: 2, answer: 'Kettle', acceptedAnswers: [], clues: ['a', 'b', 'c', 'd', 'e', 'f'] },
+    { id: 3, answer: 'Lantern', acceptedAnswers: [], clues: ['a', 'b', 'c', 'd', 'e', 'f'] },
   ] as unknown as Puzzle[]
 
   it('picks randomly among puzzles that were not played recently', () => {

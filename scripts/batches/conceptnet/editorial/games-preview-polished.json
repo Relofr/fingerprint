@@ -1,0 +1,789 @@
+[
+  {
+    "id": "shop",
+    "answer": "Shop",
+    "acceptedAnswers": [
+      "shop",
+      "shops"
+    ],
+    "clues": [
+      "Sells goods",
+      "Makes money",
+      "Customers",
+      "Shelves",
+      "Cash register",
+      "Retail outlet"
+    ]
+  },
+  {
+    "id": "hospital",
+    "answer": "Hospital",
+    "acceptedAnswers": [
+      "hospital",
+      "hospitals"
+    ],
+    "clues": [
+      "Emergencies",
+      "Clean",
+      "Medical building",
+      "Patient wards",
+      "Surgical procedures",
+      "Doctor paging"
+    ]
+  },
+  {
+    "id": "sea",
+    "answer": "Sea",
+    "acceptedAnswers": [
+      "sea",
+      "seas"
+    ],
+    "clues": [
+      "Sailing boats",
+      "Wet",
+      "Can appear calm",
+      "Can look green",
+      "Tides",
+      "Saltwater"
+    ]
+  },
+  {
+    "id": "bus",
+    "answer": "Bus",
+    "acceptedAnswers": [
+      "bus",
+      "buses",
+      "busses"
+    ],
+    "clues": [
+      "Carries passengers",
+      "Glass windows",
+      "Many seats",
+      "Goes into town",
+      "Scheduled stops",
+      "Public transit vehicle"
+    ]
+  },
+  {
+    "id": "shirt",
+    "answer": "Shirt",
+    "acceptedAnswers": [
+      "shirt",
+      "shirts"
+    ],
+    "clues": [
+      "Buttons",
+      "Fabric",
+      "Dirty laundry basket",
+      "Collar",
+      "Sleeves",
+      "Covers the torso"
+    ]
+  },
+  {
+    "id": "triangle",
+    "answer": "Triangle",
+    "acceptedAnswers": [
+      "triangle",
+      "triangles"
+    ],
+    "clues": [
+      "Geometry",
+      "Shape",
+      "Straight edges",
+      "Angles",
+      "Three vertices",
+      "Three sides"
+    ]
+  },
+  {
+    "id": "jar",
+    "answer": "Jar",
+    "acceptedAnswers": [
+      "jar",
+      "jars"
+    ],
+    "clues": [
+      "Kitchen cupboard",
+      "Storage",
+      "Holds water",
+      "Wide mouth",
+      "Used to preserve beans",
+      "Screw-on lid"
+    ]
+  },
+  {
+    "id": "garage",
+    "answer": "Garage",
+    "acceptedAnswers": [
+      "garage",
+      "garages"
+    ],
+    "clues": [
+      "Stores tools",
+      "Storage space",
+      "Wide entrance",
+      "Repair shop",
+      "Concrete floor",
+      "Used for parking cars"
+    ]
+  },
+  {
+    "id": "restaurant",
+    "answer": "Restaurant",
+    "acceptedAnswers": [
+      "restaurant"
+    ],
+    "clues": [
+      "Seats customers",
+      "Social gatherings",
+      "Establishment",
+      "Menus",
+      "Table service",
+      "Eating out"
+    ]
+  },
+  {
+    "id": "wagon",
+    "answer": "Wagon",
+    "acceptedAnswers": [
+      "wagon",
+      "wagons"
+    ],
+    "clues": [
+      "Carries children",
+      "Traveling",
+      "Transports flowers",
+      "Wheels",
+      "Pull handle",
+      "Pulled by horses"
+    ]
+  },
+  {
+    "id": "bicycle",
+    "answer": "Bicycle",
+    "acceptedAnswers": [
+      "bicycle",
+      "bicycles"
+    ],
+    "clues": [
+      "Chain",
+      "Transportation",
+      "Used for riding",
+      "Handlebars",
+      "Pedals",
+      "Two wheels"
+    ]
+  },
+  {
+    "id": "hose",
+    "answer": "Hose",
+    "acceptedAnswers": [
+      "hose",
+      "hoses"
+    ],
+    "clues": [
+      "Used to wash cars",
+      "Hollow interior",
+      "Flexible pipe",
+      "Connects to a tap",
+      "Spray nozzle",
+      "Waters the lawn"
+    ]
+  },
+  {
+    "id": "banjo",
+    "answer": "Banjo",
+    "acceptedAnswers": [
+      "banjo",
+      "banjoes",
+      "banjos"
+    ],
+    "clues": [
+      "Country band",
+      "Makes music",
+      "Strings",
+      "Played by strumming",
+      "Round body",
+      "Bluegrass instrument"
+    ]
+  },
+  {
+    "id": "bed",
+    "answer": "Bed",
+    "acceptedAnswers": [
+      "bed",
+      "beds"
+    ],
+    "clues": [
+      "Mattress",
+      "Flat",
+      "Provides comfort",
+      "Used for resting",
+      "Pillows",
+      "Used for sleeping"
+    ]
+  },
+  {
+    "id": "weapon",
+    "answer": "Weapon",
+    "acceptedAnswers": [
+      "weapon",
+      "weapons"
+    ],
+    "clues": [
+      "Self-defense",
+      "Harmful",
+      "Police station",
+      "Aggression",
+      "Combat",
+      "Designed to inflict injury"
+    ]
+  },
+  {
+    "id": "sugar",
+    "answer": "Sugar",
+    "acceptedAnswers": [
+      "sugar"
+    ],
+    "clues": [
+      "Comes in cubes",
+      "Carbohydrate",
+      "Candy bar",
+      "Dissolves in water",
+      "Sweetens coffee",
+      "Granulated sweetener"
+    ]
+  },
+  {
+    "id": "hotel",
+    "answer": "Hotel",
+    "acceptedAnswers": [
+      "hotel",
+      "hotels"
+    ],
+    "clues": [
+      "Room reservations",
+      "Hosts seminars",
+      "Reception desk",
+      "Room service",
+      "Housekeeping",
+      "Overnight accommodation"
+    ]
+  },
+  {
+    "id": "canoe",
+    "answer": "Canoe",
+    "acceptedAnswers": [
+      "canoe"
+    ],
+    "clues": [
+      "Crosses rivers",
+      "Recreation",
+      "Vehicle",
+      "Mountain stream",
+      "Open narrow hull",
+      "Propelled by paddling"
+    ]
+  },
+  {
+    "id": "grass",
+    "answer": "Grass",
+    "acceptedAnswers": [
+      "grass",
+      "grasses"
+    ],
+    "clues": [
+      "Can be cut",
+      "Keeps growing",
+      "State park",
+      "Prevents soil erosion",
+      "Green blades",
+      "Covers a lawn"
+    ]
+  },
+  {
+    "id": "balloon",
+    "answer": "Balloon",
+    "acceptedAnswers": [
+      "balloon",
+      "balloons"
+    ],
+    "clues": [
+      "Celebration",
+      "Plaything",
+      "Can spring a leak",
+      "Birthday parties",
+      "Helium",
+      "Inflated rubber"
+    ]
+  },
+  {
+    "id": "nylon",
+    "answer": "Nylon",
+    "acceptedAnswers": [
+      "nylon"
+    ],
+    "clues": [
+      "Rope",
+      "Coverings",
+      "Used for sewing",
+      "Used in clothing",
+      "Used in stockings",
+      "Synthetic polymer fiber"
+    ]
+  },
+  {
+    "id": "harmonica",
+    "answer": "Harmonica",
+    "acceptedAnswers": [
+      "harmonica"
+    ],
+    "clues": [
+      "Blues band",
+      "Makes music",
+      "Pocket-sized",
+      "Metal reeds",
+      "Wind instrument",
+      "Played by blowing and drawing"
+    ]
+  },
+  {
+    "id": "refrigerator",
+    "answer": "Refrigerator",
+    "acceptedAnswers": [
+      "refrigerator"
+    ],
+    "clues": [
+      "Chills drinks",
+      "White goods",
+      "Household appliance",
+      "Insulated doors",
+      "Keeps perishables cool",
+      "Stores food"
+    ]
+  },
+  {
+    "id": "kitchen",
+    "answer": "Kitchen",
+    "acceptedAnswers": [
+      "kitchen",
+      "kitchens"
+    ],
+    "clues": [
+      "Used for washing dishes",
+      "Breadbox",
+      "Appliances",
+      "Countertops",
+      "Sink",
+      "Used for cooking"
+    ]
+  },
+  {
+    "id": "spoon",
+    "answer": "Spoon",
+    "acceptedAnswers": [
+      "spoon",
+      "spoons"
+    ],
+    "clues": [
+      "Used for eating cereal",
+      "Utensil",
+      "Long handle",
+      "Stirs coffee",
+      "Rounded bowl",
+      "Scoops food"
+    ]
+  },
+  {
+    "id": "cow",
+    "answer": "Cow",
+    "acceptedAnswers": [
+      "cow"
+    ],
+    "clues": [
+      "Feeds calves",
+      "Four legs",
+      "Hamburger",
+      "Produces methane gas",
+      "Chews cud",
+      "Udder"
+    ]
+  },
+  {
+    "id": "beer",
+    "answer": "Beer",
+    "acceptedAnswers": [
+      "beer",
+      "beers"
+    ],
+    "clues": [
+      "Bottle",
+      "Consumed as a drink",
+      "Intoxicating",
+      "Alcoholic beverage",
+      "Foamy head",
+      "Brewed with hops"
+    ]
+  },
+  {
+    "id": "apartment",
+    "answer": "Apartment",
+    "acceptedAnswers": [
+      "apartment",
+      "apartments"
+    ],
+    "clues": [
+      "Rental lease",
+      "Kitchen",
+      "Parties",
+      "Neighbors",
+      "Shared building",
+      "Self-contained living unit"
+    ]
+  },
+  {
+    "id": "hurricane",
+    "answer": "Hurricane",
+    "acceptedAnswers": [
+      "hurricane"
+    ],
+    "clues": [
+      "Blows off roofs",
+      "Storm",
+      "Heavy rain",
+      "Storm surge",
+      "Tropical cyclone",
+      "Eye"
+    ]
+  },
+  {
+    "id": "submarine",
+    "answer": "Submarine",
+    "acceptedAnswers": [
+      "submarine",
+      "submarines"
+    ],
+    "clues": [
+      "Hunts ships",
+      "Boat",
+      "Tightly enclosed space",
+      "Transports Navy SEALs",
+      "Periscope",
+      "Travels underwater"
+    ]
+  },
+  {
+    "id": "doll",
+    "answer": "Doll",
+    "acceptedAnswers": [
+      "doll",
+      "dolls"
+    ],
+    "clues": [
+      "Toy",
+      "Often collectible",
+      "Miniature clothes",
+      "Plastic limbs",
+      "Pretend parenting",
+      "Resembles a person"
+    ]
+  },
+  {
+    "id": "glass",
+    "answer": "Glass",
+    "acceptedAnswers": [
+      "glass",
+      "glasses"
+    ],
+    "clues": [
+      "Holds liquid",
+      "Clear",
+      "Recyclable",
+      "Very fragile",
+      "Smooth rim",
+      "Drinking vessel"
+    ]
+  },
+  {
+    "id": "fork",
+    "answer": "Fork",
+    "acceptedAnswers": [
+      "fork",
+      "forks"
+    ],
+    "clues": [
+      "Cutlery",
+      "Metal",
+      "Picks up food",
+      "Table setting",
+      "Handle",
+      "Prongs"
+    ]
+  },
+  {
+    "id": "lizard",
+    "answer": "Lizard",
+    "acceptedAnswers": [
+      "lizard",
+      "lizards"
+    ],
+    "clues": [
+      "Cold-blooded",
+      "Garden",
+      "Vertebrate",
+      "Scaly skin",
+      "Basks in sunlight",
+      "Often sheds its tail"
+    ]
+  },
+  {
+    "id": "corn",
+    "answer": "Corn",
+    "acceptedAnswers": [
+      "corn",
+      "corns"
+    ],
+    "clues": [
+      "Ground into meal",
+      "Vegetable",
+      "Horse fodder",
+      "Cans",
+      "Yellow kernels",
+      "Grows on a cob"
+    ]
+  },
+  {
+    "id": "department-store",
+    "answer": "Department Store",
+    "acceptedAnswers": [
+      "department store"
+    ],
+    "clues": [
+      "Can anchor a mall",
+      "Used for shopping",
+      "Big city",
+      "Large structure",
+      "Sells clothing",
+      "Many retail sections"
+    ]
+  },
+  {
+    "id": "marble",
+    "answer": "Marble",
+    "acceptedAnswers": [
+      "marble",
+      "marbles"
+    ],
+    "clues": [
+      "Rock",
+      "Porous",
+      "Used for decoration",
+      "Polished surface",
+      "Sculptures",
+      "Veined metamorphic stone"
+    ]
+  },
+  {
+    "id": "jacket",
+    "answer": "Jacket",
+    "acceptedAnswers": [
+      "jacket",
+      "jackets"
+    ],
+    "clues": [
+      "Keeps you warm",
+      "Clothing",
+      "Sleeves",
+      "Pockets",
+      "Zipper",
+      "Outer layer over a shirt"
+    ]
+  },
+  {
+    "id": "bass-drum",
+    "answer": "Bass Drum",
+    "acceptedAnswers": [
+      "bass drum"
+    ],
+    "clues": [
+      "Very deep sounds",
+      "Rock band",
+      "Percussion instrument",
+      "Large circular shell",
+      "Marching bands",
+      "Foot-operated beater"
+    ]
+  },
+  {
+    "id": "oven",
+    "answer": "Oven",
+    "acceptedAnswers": [
+      "oven",
+      "ovens"
+    ],
+    "clues": [
+      "Browns chicken",
+      "Very hot",
+      "Warms meals",
+      "Temperature dial",
+      "Pizza place",
+      "Bakes cakes"
+    ]
+  },
+  {
+    "id": "ladder",
+    "answer": "Ladder",
+    "acceptedAnswers": [
+      "ladder",
+      "ladders"
+    ],
+    "clues": [
+      "Used to paint ceilings",
+      "Hardware store",
+      "Used to climb walls",
+      "Portable",
+      "Helps reach roofs",
+      "Many rungs"
+    ]
+  },
+  {
+    "id": "fox",
+    "answer": "Fox",
+    "acceptedAnswers": [
+      "fox",
+      "foxes"
+    ],
+    "clues": [
+      "Canine",
+      "Wild",
+      "Four legs",
+      "Hunts rodents",
+      "Pointed ears",
+      "Bushy tail"
+    ]
+  },
+  {
+    "id": "coffee",
+    "answer": "Coffee",
+    "acceptedAnswers": [
+      "coffee",
+      "coffees"
+    ],
+    "clues": [
+      "Caffeine",
+      "Slightly bitter taste",
+      "Served hot",
+      "Morning ritual",
+      "Roasted beans",
+      "Espresso"
+    ]
+  },
+  {
+    "id": "office-building",
+    "answer": "Office Building",
+    "acceptedAnswers": [
+      "office building"
+    ],
+    "clues": [
+      "Leased space",
+      "Used for work",
+      "High tower",
+      "Business functions",
+      "Conference rooms",
+      "Floors of workspaces"
+    ]
+  },
+  {
+    "id": "gong",
+    "answer": "Gong",
+    "acceptedAnswers": [
+      "gong"
+    ],
+    "clues": [
+      "Attracts attention",
+      "Percussion instrument",
+      "Chinese temple",
+      "Marks the time",
+      "Resonant crash",
+      "Struck metal disc"
+    ]
+  },
+  {
+    "id": "iron",
+    "answer": "Iron",
+    "acceptedAnswers": [
+      "iron",
+      "irons"
+    ],
+    "clues": [
+      "Can rust",
+      "Element",
+      "Dense",
+      "Magnetic",
+      "Used to make steel",
+      "Chemical symbol Fe"
+    ]
+  },
+  {
+    "id": "paint",
+    "answer": "Paint",
+    "acceptedAnswers": [
+      "paint",
+      "paints"
+    ],
+    "clues": [
+      "Coats surfaces",
+      "Wall",
+      "Coloring material",
+      "Oil- or water-based",
+      "Pigment",
+      "Applied with a brush"
+    ]
+  },
+  {
+    "id": "barbecue",
+    "answer": "Barbecue",
+    "acceptedAnswers": [
+      "barbecue"
+    ],
+    "clues": [
+      "Charcoal",
+      "Families",
+      "Summer",
+      "Outdoor gathering",
+      "Smoky flavor",
+      "Grills food"
+    ]
+  },
+  {
+    "id": "alcohol",
+    "answer": "Alcohol",
+    "acceptedAnswers": [
+      "alcohol"
+    ],
+    "clues": [
+      "Intoxicating",
+      "Addictive",
+      "Lowers inhibitions",
+      "Impairs judgment",
+      "Fermentation",
+      "Ethanol in drinks"
+    ]
+  },
+  {
+    "id": "apartment-building",
+    "answer": "Apartment Building",
+    "acceptedAnswers": [
+      "apartment building"
+    ],
+    "clues": [
+      "Thin walls",
+      "Urban environment",
+      "Elevator",
+      "Shared hallways",
+      "Multiple floors",
+      "Several residential units"
+    ]
+  }
+]

@@ -37,6 +37,9 @@ const form = useTemplateRef<InstanceType<typeof GuessForm>>('form')
 const result = useTemplateRef<InstanceType<typeof ResultPanel>>('result')
 const howToPlay = useTemplateRef<InstanceType<typeof HowToPlay>>('howToPlay')
 
+/** Third-party notices shipped in public/licenses/ (copied into every build). */
+const creditsUrl = `${import.meta.env.BASE_URL}licenses/`
+
 function openHowToPlay(): void {
   markInstructionsSeen()
   howToPlay.value?.open()
@@ -103,7 +106,7 @@ watch(puzzleChanges, async () => {
     <main
       class="relative mx-auto flex w-full max-w-2xl flex-col rounded-2xl border border-line bg-surface"
     >
-      <div class="absolute top-2 left-2 sm:top-3 sm:left-3">
+      <div class="absolute top-2 left-2 flex items-center gap-1 sm:top-3 sm:left-3">
         <button
           type="button"
           aria-label="How to play"
@@ -126,6 +129,10 @@ watch(puzzleChanges, async () => {
             <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />
           </svg>
         </button>
+        <span v-if="puzzle" class="text-xs leading-none text-muted tabular-nums">
+          <span aria-hidden="true">No. {{ puzzle.id }}</span>
+          <span class="sr-only">Puzzle {{ puzzle.id }}</span>
+        </span>
       </div>
 
       <div class="absolute top-2 right-2 sm:top-3 sm:right-3">
@@ -188,6 +195,7 @@ watch(puzzleChanges, async () => {
                 :ready="draftValid"
                 @draft="checkDraft"
                 @submit="onGuess"
+                @reject="onGuess"
               />
             </section>
           </template>

@@ -4,8 +4,12 @@ import type { Temperature } from '../constants/relatedness.ts'
 export type ClueTuple = readonly [string, string, string, string, string, string]
 
 export interface Puzzle {
-  /** Identifier for this game session (generated puzzles get a random one). */
-  readonly id: string
+  /**
+   * Permanent public puzzle number (a positive integer), shown in shared results
+   * ("Pinpoint #12"). Never derived from the puzzle's position in the games file, and never
+   * used to key temperature data (see relatednessKey).
+   */
+  readonly id: number
   /** The primary answer, shown on reveal. */
   readonly answer: string
   /** Additional normalized forms that also count as correct. */
@@ -13,17 +17,12 @@ export interface Puzzle {
   readonly clues: ClueTuple
   /** Topic the answer belongs to (e.g. "animals"), from the puzzle database. */
   readonly category?: string
-  /**
-   * Public puzzle number shown in shared results ("Pinpoint #12"). Optional until puzzles
-   * are numbered; never derived from `id`, which may reveal the answer.
-   */
-  readonly number?: number
 }
 
 export type GameStatus = 'playing' | 'won' | 'lost'
 
 export interface GameState {
-  puzzleId: string
+  puzzleId: number
   /** Guesses that consumed an attempt, in submission order (display form). */
   guesses: string[]
   /**
@@ -43,10 +42,12 @@ export type GuessRater = (normalizedGuess: string) => GuessRating
 
 /**
  * What happened when a guess was submitted.
- * `empty`, `tooShort`, `duplicate`, `invalid` (not a real word), and `finished` leave the state unchanged.
+ * `empty`, `notSingleWord` (spaces, hyphens, digits, or other non-letters), `tooShort`,
+ * `duplicate`, `invalid` (not a real word), and `finished` leave the state unchanged.
  */
 export type GuessOutcome =
   | 'empty'
+  | 'notSingleWord'
   | 'tooShort'
   | 'duplicate'
   | 'invalid'

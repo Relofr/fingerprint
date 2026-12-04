@@ -29,8 +29,8 @@ function toClueTuple(clues: readonly string[]): ClueTuple | null {
 /** Converts one database record to a Puzzle, or null if it's malformed or breaks the rules. */
 export function toPuzzle(record: unknown): Puzzle | null {
   if (typeof record !== 'object' || record === null) return null
-  const { id, answer, acceptedAnswers, clues, category, number } = record as Record<string, unknown>
-  if (typeof id !== 'string' || typeof answer !== 'string') return null
+  const { id, answer, acceptedAnswers, clues, category } = record as Record<string, unknown>
+  if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || typeof answer !== 'string') return null
   if (!isStringArray(acceptedAnswers) || !isStringArray(clues)) return null
   const tuple = toClueTuple(clues)
   if (!tuple) return null
@@ -41,7 +41,6 @@ export function toPuzzle(record: unknown): Puzzle | null {
     acceptedAnswers,
     clues: tuple,
     ...(typeof category === 'string' ? { category } : {}),
-    ...(typeof number === 'number' && Number.isInteger(number) && number > 0 ? { number } : {}),
   }
   return validatePuzzle(puzzle).length === 0 ? puzzle : null
 }
@@ -53,13 +52,19 @@ export function parseGames(text: string): Puzzle[] {
   if (text.trim() === '') return []
   const records: unknown = JSON.parse(text)
   if (!Array.isArray(records)) return []
-  return records.map(toPuzzle).filter((p): p is Puzzle => p !== null)
+  // Ids are permanent public numbers: a repeated id keeps only its first puzzle.
+  const ids = new Set<number>()
+  return records.map(toPuzzle).filter((p): p is Puzzle => {
+    if (p === null || ids.has(p.id)) return false
+    ids.add(p.id)
+    return true
+  })
 }
 
 /**
- * Lazily loads the bundled games file (src/data/games.json). Each record needs
- * `id`, `answer`, `acceptedAnswers`, and six `clues`; malformed records are
- * skipped. No network calls: it ships with the app.
+ * Lazily loads the bundled games file (src/data/games.json). Each record needs a
+ * positive integer `id`, `answer`, `acceptedAnswers`, and six `clues`; malformed
+ * records are skipped. No network calls: it ships with the app.
  */
 export function loadPuzzles(): Promise<readonly Puzzle[]> {
   pending ??= import('./games.json?raw')

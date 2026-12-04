@@ -11,10 +11,12 @@
     "type-check": "vue-tsc --build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "fetch:associations": "tsx scripts/fetch-associations.ts",
-    "validate:associations": "tsx scripts/validate-associations.ts",
-    "generate:games": "tsx scripts/generate-games.ts",
-    "relatedness": "tsx scripts/relatedness/relatedness.ts"
+    "relatedness": "tsx scripts/relatedness/relatedness.ts",
+    "conceptnet:extract": "tsx scripts/conceptnet/extract.ts",
+    "conceptnet:discover": "tsx scripts/conceptnet/discover.ts",
+    "conceptnet:validate": "tsx scripts/conceptnet/validate.ts",
+    "conceptnet:generate": "tsx scripts/conceptnet/generate.ts",
+    "conceptnet:temperature": "tsx scripts/conceptnet/temperature.ts"
   },
   "dependencies": {
     "@fontsource-variable/google-sans": "^5.3.2",
@@ -27,7 +29,6 @@
     "@tsconfig/node24": "^24.0.5",
     "@types/node": "^24.19.4",
     "@vitejs/plugin-vue": "^6.0.8",
-    "@vitejs/plugin-vue-jsx": "^5.1.6",
     "@vue/tsconfig": "^0.9.1",
     "npm-run-all2": "^9.0.3",
     "stemmer": "^2.0.1",
@@ -38,7 +39,6 @@
     "vite-plugin-vue-devtools": "^8.2.1",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.3.11",
-    "wordlist-english": "^1.2.1",
     "wordnet-db": "^3.1.14"
   },
   "engines": {

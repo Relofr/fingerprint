@@ -17,39 +17,40 @@ npm run type-check  # vue-tsc
 npm run build       # type-check + production build (static files, deploy anywhere)
 ```
 
-## Clue pipeline
+## Clue pipeline (ConceptNet)
 
-Three explicitly run steps turn `scripts/words.json` (answers) and
-`scripts/word-definitions.json` (their intended meanings) into preview games:
+Puzzles are discovered and built from ConceptNet 5.7, in separate stages:
 
 ```sh
-npm run fetch:associations     # network: Datamuse responses -> scripts/cache/datamuse.json
-npm run validate:associations  # offline: assemble + score candidates -> scripts/build/
-                               # (embeds new texts; downloads the model on first use)
-npm run generate:games         # offline, ~1 s: six clues per answer -> scripts/games-preview.json
+npm run conceptnet:extract   # network once: download the assertions file (~500 MB) to
+                             # scripts/conceptnet/raw/, stream it, and keep English edges
+                             # per relation in scripts/conceptnet/cache/en/ (~40 MB, ~3.5 min)
+npm run conceptnet:discover  # offline, ~15 s: answer discovery over every relationship
+                             # (both directions, IsA hierarchies down from seed categories)
+                             # -> scripts/build/conceptnet/answers.json
+npm run conceptnet:validate  # offline, ~15 s: filter candidate clues for every answer
+                             # -> scripts/build/conceptnet/validated.json
+npm run conceptnet:generate  # offline, <1 s: editor-reviewed puzzles, then up to six clues
+                             # per ConceptNet answer ("" for missing ones) until --target (1000)
+                             # -> scripts/batches/conceptnet/{games-preview,clue-provenance}.json
+npm run conceptnet:temperature -- fetch|calibrate|build
+                             # ConceptNet /related temperatures (API, cached per answer;
+                             # build is offline) -> scripts/batches/conceptnet/relatedness-conceptnet/
 ```
 
-Only `fetch:associations` uses the network, and it skips anything already cached, so adding
-answers fetches only what they need. `generate:games` never makes requests or loads the
-embedding model; if something is missing it says which command to run. Settings live in
-`scripts/config.ts`. Caches and build outputs are git-ignored; preview games are never
-copied into `src/data/games.json` automatically. Set `DATAMUSE_API_KEY` to send an API key
-(required by Datamuse from 2027-02-01). See `THIRD_PARTY_NOTICES.md` for data sources,
-licenses, and open questions.
-
-Options (pass the same ones to all three steps, after `--`):
-
-- `--batch=<name>` reads `scripts/batches/<name>/{words,word-definitions}.json` and writes
-  that batch's own preview and build files.
-- `--description-evidence=fetch|cached|withheld` sets how much Datamuse evidence candidates
-  found only in an enriched description get: `fetch` requests lookups for them, `cached`
-  uses only responses already cached, `withheld` uses none (no description-related
-  requests). Given explicitly, outputs go to `build/description-<mode>/` and
-  `games-preview.description-<mode>.json`.
-
-`generate:games` refuses validated data built from different inputs (word list,
-definitions, descriptions, validation settings, or schema version): rerun
-`validate:associations` after editing any of them.
+Only `conceptnet:extract` touches the network, and only when `raw/` is missing; changing
+settings in `scripts/conceptnet/config.ts` needs only the offline steps. Discovery may use
+any relationship and dataset, but only to find answers; clues
+come from ConceptNet's crowd-sourced English assertions (`/d/conceptnet/4/en`, CC BY 4.0),
+HasA, UsedFor, CapableOf and HasProperty only; every clue's source edges (URI, direction, weight, original label, dataset version, contributors, license) are recorded in `clue-provenance.json`.
+Wiktionary-derived FormOf/DerivedFrom edges are used only to reject answer leakage and never
+appear in output. New ConceptNet puzzles get no temperature files yet: the legacy
+`scripts/relatedness/` tool (MiniLM + WordNet glosses) serves only the existing production
+games and must not be used for new ones. Options: `--batch=<name>` (both offline stages) and `--target=<n>`
+(generate). Preview ids are sequential numbers 1-N. Ids 1-46 are the editor-reviewed single-word
+puzzles from `scripts/batches/conceptnet/editorial/`, kept unchanged with no ConceptNet
+provenance. Incomplete preview puzzles (empty clues) are for editorial review only. Preview games are never copied into `src/data/games.json` automatically. See
+`THIRD_PARTY_NOTICES.md` for licensing.
 
 > **Windows note:** run tests from a path with an uppercase drive letter (`C:\...`).
 > Vitest fails with `Cannot read properties of undefined (reading 'config')` when the
@@ -74,6 +75,6 @@ Each record needs six clues; records that break the rules in `src/logic/puzzleRu
 - `src/storage/`: LocalStorage access (theme, recent answers, instructions seen)
 - `src/composables/useGame.ts`: UI-facing state orchestration (loading, guessing, next puzzle)
 - `src/components/`, `src/views/`: presentation only
-- `scripts/`: the clue pipeline (`fetch-associations.ts`, `validate-associations.ts`,
-  `generate-games.ts`, `config.ts`, and shared code in `scripts/lib/`)
+- `scripts/conceptnet/`: the clue pipeline (`extract.ts`, `validate.ts`, `generate.ts`, `config.ts`, `lib/`)
+- `scripts/relatedness/`: builds the per-puzzle temperature files
 - `public/licenses/`: credits page and third-party license files shipped with every build

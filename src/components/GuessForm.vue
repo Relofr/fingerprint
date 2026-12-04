@@ -14,14 +14,56 @@ const emit = defineEmits<{
   submit: [guess: string]
   /** The typed text changed (including being cleared). */
   draft: [text: string]
+  /** Pasted text was rejected (several words); the parent explains why without using a guess. */
+  reject: [text: string]
 }>()
 
 const value = ref('')
 const shaking = ref(false)
 const input = useTemplateRef<HTMLInputElement>('input')
 
-watch(value, (text) => emit('draft', text))
+/** Guesses are single words of English letters: anything else is kept out of the field. */
+const NON_LETTERS = /[^a-z]/gi
+/** Letters separated by spaces, hyphens, or other non-letters: more than one word. */
+const SEVERAL_WORDS = /[a-z][^a-z]+[a-z]/i
 
+watch(value, (text) => {
+  // Last line of defence (drag and drop, autocorrect, IME): strip anything but A-Z.
+  const clean = text.replace(NON_LETTERS, '')
+  if (clean !== text) {
+    value.value = clean
+    return
+  }
+  emit('draft', text)
+})
+
+/** Typed characters other than A-Z are never inserted. */
+function onBeforeInput(event: InputEvent): void {
+  if (event.isComposing || event.data === null) return
+  if (event.inputType.startsWith('insert') && event.inputType !== 'insertFromPaste' && /[^a-z]/i.test(event.data)) {
+    event.preventDefault()
+  }
+}
+
+/** A pasted phrase is rejected (never joined into one word); stray punctuation is dropped. */
+function onPaste(event: ClipboardEvent): void {
+  const text = (event.clipboardData?.getData('text') ?? '').trim()
+  event.preventDefault()
+  if (SEVERAL_WORDS.test(text)) {
+    emit('reject', text)
+    return
+  }
+  const el = input.value
+  const start = el?.selectionStart ?? value.value.length
+  const end = el?.selectionEnd ?? value.value.length
+  value.value = (value.value.slice(0, start) + text.replace(NON_LETTERS, '') + value.value.slice(end)).slice(0, 40)
+}
+
+/**
+ * Enter and the button submit only an acceptable guess (the button is disabled otherwise).
+ * Enter on an unacceptable one still goes to the game, which explains the problem without
+ * using an attempt.
+ */
 function onSubmit(): void {
   if (props.disabled || props.busy) return
   emit('submit', value.value)
@@ -60,16 +102,21 @@ defineExpose({ settle, focus })
       autocorrect="off"
       spellcheck="false"
       enterkeyhint="send"
+      inputmode="text"
+      pattern="[A-Za-z]*"
       maxlength="40"
-      placeholder="Enter a word"
+      placeholder="Guess a word"
       :disabled="disabled"
       :class="{ 'motion-safe:animate-shake': shaking }"
       class="min-w-0 flex-1 rounded-full border border-field bg-transparent px-5 py-3 text-base text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink/25 disabled:opacity-60"
       @animationend="shaking = false"
+      @beforeinput="onBeforeInput"
+      @paste="onPaste"
+      @keydown.enter.prevent="onSubmit"
     />
     <button
       type="submit"
-      :disabled="disabled"
+      :disabled="disabled || !ready"
       :aria-label="busy ? 'Checking word' : 'Submit guess'"
       :aria-busy="busy"
       title="Submit guess"

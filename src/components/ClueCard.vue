@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { clueTitleCase } from '@/logic/puzzleRules'
 
 const props = defineProps<{
   number: number
@@ -28,7 +29,7 @@ watch(
     :class="revealed ? 'bg-clue font-medium text-clue-ink' : 'bg-well'"
   >
     <span v-if="revealed" class="leading-snug text-balance">
-      <span class="sr-only">Clue {{ number }}: </span>{{ text }}
+      <span class="sr-only">Clue {{ number }}: </span>{{ clueTitleCase(text) }}
     </span>
     <template v-else>
       <span class="sr-only">Clue {{ number }}: locked</span>

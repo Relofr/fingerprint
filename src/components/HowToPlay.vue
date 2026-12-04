@@ -10,8 +10,6 @@ const emit = defineEmits<{
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 
-/** Third-party notices shipped in public/licenses/ (copied into every build). */
-const creditsUrl = `${import.meta.env.BASE_URL}licenses/`
 let returnFocus: HTMLElement | null = null
 
 /**
@@ -76,13 +74,13 @@ defineExpose({ open })
         </svg>
       </button>
 
-      <h2 id="how-to-play-heading" class="pr-8 text-xl font-bold tracking-tight">How to play</h2>
+      <h2 id="how-to-play-heading" class="pr-8 text-xl font-bold tracking-tight">How to Play</h2>
 
       <div class="flex flex-col gap-2 text-sm text-muted">
-        <p>Guess the hidden word using the clues provided.</p>
+        <p>Guess the hidden word using the clues provided</p>
         <p>
           Each incorrect guess reveals a more specific clue and shows how closely your guess relates
-          to the answer. You have six guesses.
+          to the answer
         </p>
       </div>
 
@@ -96,9 +94,6 @@ defineExpose({ open })
         </dl>
       </section>
 
-      <p class="text-xs text-muted">
-        <a :href="creditsUrl" class="underline underline-offset-2 hover:text-ink">Credits &amp; licenses</a>
-      </p>
     </div>
   </dialog>
 </template>

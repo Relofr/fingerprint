@@ -94,14 +94,15 @@ export function ratingFromCode(code: number | undefined): GuessRating {
 
 /** A puzzle's ratings, ready to look up guesses. */
 export interface RelatednessTable {
-  readonly puzzleId: string
+  /** The answer key the ratings belong to (relatednessKey). */
+  readonly answerKey: string
   /** Rating of a normalized guess; null when it has none (unknown or multi-word guess). */
   rate(normalizedGuess: string): GuessRating
 }
 
 /** Builds a lookup over a puzzle's rating bytes and the dictionary's word indexes. */
 export function createRelatednessTable(
-  puzzleId: string,
+  answerKey: string,
   ratings: Uint8Array,
   indexes: ReadonlyMap<string, number>,
 ): RelatednessTable {
@@ -110,7 +111,7 @@ export function createRelatednessTable(
     return index === undefined ? undefined : ratings[index]
   }
   return {
-    puzzleId,
+    answerKey,
     rate(guess) {
       const direct = ratingFromCode(codeOf(guess))
       if (direct !== null) return direct

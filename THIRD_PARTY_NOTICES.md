@@ -3,7 +3,7 @@
 This file records where Pinpoint's data comes from, the license of each source,
 and the attribution each one requires. It distinguishes material **shipped with the
 game** (notices must travel with every distributed copy) from material used only by
-the **offline clue pipeline** in `scripts/` (never sent to players).
+the **offline tooling** in `scripts/` (never sent to players).
 
 Licenses and terms below were checked on 2026-12-03 against the license files in
 `node_modules/` and the sources' own pages, as noted per entry. Re-check them before a
@@ -13,12 +13,13 @@ public or commercial release.
 
 | Source | Used for | Shipped in game | License | Attribution |
 | --- | --- | --- | --- | --- |
-| Princeton WordNet 3.1 (`wordnet-db` 3.1.14) | Guess dictionary; pipeline senses, glosses, domains, relations | Yes (word list) | WordNet License | Done: `public/licenses/WORDNET-LICENSE.txt` and credits page |
+| ConceptNet 5.7, Open Mind Common Sense edges | Answers and clues of the games in `src/data/games.json` and the preview in `scripts/batches/conceptnet/` | Yes (games) | Edges CC BY 4.0; ConceptNet as a whole CC BY-SA 4.0 | Done: credits page, `public/licenses/CONCEPTNET-DATA-CREDITS.md`, batch `LICENSE.md`, per-clue `clue-provenance.json` |
+| Princeton WordNet 3.1 (`wordnet-db` 3.1.14) | Guess dictionary; temperature tool glosses | Yes (word list) | WordNet License | Done: `public/licenses/WORDNET-LICENSE.txt` and credits page |
 | SCOWL, levels 10–70 (formerly via `wordlist-english` 1.2.1) | Guess dictionary (inflected forms) | Yes (word list) | SCOWL notices (permissive) | Done: `public/licenses/SCOWL-COPYRIGHT.txt` and credits page |
 | Google Sans (`@fontsource-variable/google-sans` 5.3.2) | UI font | Yes | SIL OFL 1.1 | Done: `public/licenses/GOOGLE-SANS-OFL.txt` |
 | Pridi (`@fontsource/pridi` 5.3.0) | Display font | Yes | SIL OFL 1.1 | Done: `public/licenses/PRIDI-OFL.txt` |
-| Datamuse API | Clue candidates, corpus frequencies, reverse associations | No (offline research only) | Datamuse terms of use; no license stated for output | Done: acknowledged on the credits page. **Commercial use unresolved** (below) |
-| all-MiniLM-L6-v2 (Xenova ONNX conversion) | Offline embeddings | No | Apache-2.0 | Only if redistributed |
+| Datamuse API | Former pipeline (retired); no current game comes from it | No | Datamuse terms of use; no license stated for output | Not needed while no game derives from it; see history below |
+| all-MiniLM-L6-v2 (Xenova ONNX conversion) | Temperature embeddings | No | Apache-2.0 | Only if redistributed |
 
 Removed from the pipeline on 2026-12-03: **Wiktionary** (via Datamuse `md=d`) and the
 **Glasgow Norms**. See "Removed sources" below.
@@ -194,74 +195,111 @@ If either font package is upgraded, copy its LICENSE file over the one in `publi
 
 ---
 
-## Offline clue pipeline only (not shipped)
+## Offline tooling (not shipped)
+
+### ConceptNet clue pipeline (active since 2026-12-03)
 
 ```text
-npm run fetch:associations     network: Datamuse -> scripts/cache/datamuse.json
-npm run validate:associations  offline: WordNet + cache -> scripts/build/associations-validated.json
-                               (downloads the embedding model on first use)
-npm run generate:games         offline: -> scripts/games-preview.json (words only)
+npm run conceptnet:extract   network once: ConceptNet 5.7 assertions -> scripts/conceptnet/raw/
+                             (498 MB), streamed into scripts/conceptnet/cache/en/ (English edges)
+npm run conceptnet:discover  offline: answer discovery -> scripts/build/conceptnet/answers.json
+npm run conceptnet:validate  offline: clue filtering -> scripts/build/conceptnet/validated.json
+npm run conceptnet:generate  offline: -> scripts/batches/conceptnet/{games-preview,clue-provenance}.json
+npm run conceptnet:temperature -- fetch|calibrate|build   ConceptNet /related API (cached)
 ```
 
-The generated games contain only answer words, accepted plural forms, and single-word or
-short-phrase clues: no definition text, scores, or embeddings from these sources.
+**ConceptNet 5.7** (<https://conceptnet.io>), downloaded from
+<https://s3.amazonaws.com/conceptnet/downloads/2019/edges/conceptnet-assertions-5.7.0.csv.gz>.
+Checked 2026-12-03 against `DATA-CREDITS.md` (copied verbatim to
+`public/licenses/CONCEPTNET-DATA-CREDITS.md`) and the API wiki:
 
-The caches and build outputs **do** contain third-party material and stay local. They are
-excluded from git by `.gitignore`:
+- "The complete data in ConceptNet is available under the Creative Commons
+  Attribution-ShareAlike 4.0 license."
+- Each edge records its own license (`cc:by/4.0` or `cc:by-sa/4.0`). The API wiki notes that
+  some edges are available without ShareAlike, "but you have to follow the ShareAlike
+  requirement to re-use ConceptNet as a whole."
+- Of 3,423,004 English-to-English edges, 694,279 are `cc:by/4.0` and 2,728,725 are
+  `cc:by-sa/4.0`.
 
-| Path | Contains |
-| --- | --- |
-| `scripts/cache/datamuse.json` | Raw Datamuse responses (words, scores, part-of-speech and frequency tags; no definitions) |
-| `scripts/cache/embeddings.{json,bin}` | Model embeddings of words, WordNet glosses, and our own definitions |
-| `scripts/build/*.json` | Scored candidates and reports, including WordNet gloss text and Datamuse scores |
+How the pipeline uses it:
 
-### Datamuse API
+| Data | Dataset (license) | Use | In output |
+| --- | --- | --- | --- |
+| HasA, HasProperty, CapableOf, UsedFor | Open Mind Common Sense, `/d/conceptnet/4/en` (CC BY 4.0) | Clues (preview) | Yes, as formatted labels |
+| All relationships, both directions (IsA hierarchies, term occurrences, capitalization in OMCS sentences) | All English edges, every dataset | Answer discovery only (which words qualify; their meaning and category) | No (answer words only) |
+| Synonym, SimilarTo, IsA, MannerOf, RelatedTo | WordNet, Wiktionary via ConceptNet | Rejecting semantic duplicates between clues | No |
+| FormOf, DerivedFrom | Wiktionary (CC BY-SA) | Rejecting leaking clues; accepted plural forms (FormOf, agreed by two editions) | Plural forms only |
+| Sense labels in node URIs (`/n/wn/artifact`) | WordNet via ConceptNet | Checking that answers are concrete | No |
+| Edge counts per term | All English edges | Familiarity signal | No |
 
-<https://www.datamuse.com/api/>. Only `scripts/fetch-associations.ts` makes requests;
-validation and generation read the cache. Requested metadata is limited to parts of speech
-and corpus frequency (`md=p`, `md=f`, `md=pf`); definitions (`md=d`) are no longer requested.
+Preview ids 1-46 are editor-reviewed puzzles (earlier AI-edited and reviewed text),
+kept unchanged and marked `"source": "editorial"` in `clue-provenance.json` with no ConceptNet
+edges. Only entries marked `"source": "conceptnet"` carry ConceptNet clues.
 
-Terms, quoted from the API page (checked 2026-12-03):
+The preview games and their provenance (`clue-provenance.json`: outgoing edge URIs, nodes,
+weights, original labels, dataset version, dataset, license, contributor sources) live in `scripts/batches/conceptnet/` with their own
+`LICENSE.md`, separate from application code and `src/data/games.json`. The raw file and
+cache are git-ignored and stay local. The credits page carries ConceptNet's suggested credit text.
+
+### Temperature tool: `scripts/relatedness/` (legacy)
+
+**Legacy, kept temporarily for the existing playable games only.** The 55 rating files in
+`public/relatedness/` (shipped) were built with this tool from the retired MiniLM + WordNet
+gloss recipe; its embedding cache was restored from a private archive of the retired
+pipeline. It must not be used for new ConceptNet puzzles, which have no temperature files
+until the ConceptNet temperature step can run (the preview's earlier MiniLM files were
+deleted). Each file holds one score byte per guess-dictionary word and no third-party text.
+
+- **all-MiniLM-L6-v2** (`Xenova/all-MiniLM-L6-v2`, ONNX conversion of
+  `sentence-transformers/all-MiniLM-L6-v2`): Apache-2.0. Run locally through
+  `@huggingface/transformers` (Apache-2.0); not redistributed.
+- **Princeton WordNet 3.1** (`wordnet-db`): glosses as embedding context, cached in
+  `scripts/relatedness/cache/` (git-ignored). Same license as the dictionary section above.
+
+ConceptNet was investigated as a replacement (2026-12-03) and not adopted. The graph links
+only 74% of strongly related validation pairs directly, links 72% of wrong-sense guesses,
+and cannot grade four levels.
+
+**ConceptNet /related temperatures (prepared, not yet built).** `scripts/conceptnet/temperature.ts`
+fetches /related and /relatedness from api.conceptnet.io (cached per answer, rate-limited).
+On 2026-12-03 every API endpoint returned HTTP 502, so no ConceptNet temperature data exists
+and the embedding-based files above remain in use. These endpoints serve ConceptNet
+Numberbatch similarities. Numberbatch is licensed **CC BY-SA 4.0**: per its README, "if you
+distribute a transformed or modified version of these vectors, you must release them under a
+compatible Share-Alike license and give due credit to Luminoso". Rating files derived from it
+would therefore have to ship under CC BY-SA 4.0 with the suggested credit ("This data contains
+semantic vectors from ConceptNet Numberbatch, by Luminoso Technologies, Inc. ..."). Resolve
+this before publishing any.
+
+### Retired: Datamuse clue pipeline (removed 2026-12-03)
+
+The former pipeline (`fetch:associations`, `validate:associations`, `generate:games`) is
+archived in git (commit `7f2240c`, tag `archive/association-pipeline`). Games selected from its Datamuse results were
+replaced in `src/data/games.json` by ConceptNet games on 2026-12-03 and are no longer
+distributed (they remain in git history). Its local caches (`scripts/cache/`, including
+Datamuse responses, and `scripts/baselines/`) were moved out of the project on 2026-12-04 to
+the private archive (`fingerprint-private-archive/retired-association-caches-2026-12-04/`).
+`scripts/build/` now holds only ConceptNet pipeline outputs; it stays git-ignored.
+
+#### Datamuse API
+
+<https://www.datamuse.com/api/>. Terms, quoted from the API page (checked 2026-12-03):
 
 - "Until Feburary 1, 2027, you can use this service without restriction and without an
   API key for up to 100,000 requests per day." (spelling as on the page)
-- "starting February 1, 2027, an API key will be required in all requests, and access will
-  be limited to 100,000 requests per day per API key."
 - "If you'd like to use this in a customer-facing application, or if you need a custom
   vocabulary, or if you plan to make more than 100,000 requests per day, please describe
   your application (and a traffic estimate) in a message to us."
 - "If you use the API within a publicly available app, kindly acknowledge the Datamuse API
   within your app's documentation."
 
-Not stated on the page: how an API key is passed, any pricing, any license for or ownership
-of the returned data, and any terms on caching it. The page lists its underlying sources
-(CMU Pronouncing Dictionary, Google Books Ngrams, WordNet 3.0, Wiktionary and WordNet
-definitions, word2vec, Paraphrase Database, OneLook dictionaries) without their licenses.
-
-**API key:** set `DATAMUSE_API_KEY` in the shell environment (or a git-ignored `.env`).
-It is read only by Node scripts, never by Vite (no `VITE_` prefix), and is never written
-to caches or logs. Because Datamuse has not documented the mechanism, it is sent as a
-query parameter named by `DATAMUSE_API_KEY_PARAM` (default `key`); adjust once Datamuse
-issues keys.
-
-### Princeton WordNet 3.1 (pipeline use)
-
-`scripts/lib/wordnet.ts` reads `wordnet-db` locally for senses, glosses, domain tags,
-lexicographer categories, hypernyms, part/substance relations, and derivations. Same license
-and notice as in the dictionary section above.
-
-### Sentence embedding model
-
-- `Xenova/all-MiniLM-L6-v2` (<https://huggingface.co/Xenova/all-MiniLM-L6-v2>), an ONNX
-  conversion of `sentence-transformers/all-MiniLM-L6-v2`. Both model cards list Apache-2.0.
-- Downloaded by `@huggingface/transformers` only when `validate:associations` needs new
-  embeddings. Not redistributed.
+No license for the returned data is stated.
 
 ### Pipeline libraries
 
-- `@huggingface/transformers` 4.3.2: Apache-2.0.
 - `stemmer` 2.0.1 (Porter stemmer): MIT.
 - `tsx`: MIT.
+- Removed 2026-12-03: `wordlist-english` (SCOWL; no longer used by any script).
 
 ---
 
@@ -311,7 +349,16 @@ remains in the private archive above. No current output depends on it.
 
 ## Outstanding licensing concerns
 
-1. **Datamuse commercial use and output rights (unresolved).** Datamuse asks to be contacted
+- **Numberbatch ShareAlike.** ConceptNet /related temperature files, if built, derive from CC BY-SA 4.0 vectors and must ship under CC BY-SA 4.0 with Luminoso credit. Not built or published yet.
+- **Accepted plural forms** come from Wiktionary FormOf (CC BY-SA). They are single inflected words (facts), but are recorded here.
+
+0. **ConceptNet ShareAlike scope.** Clues use only edges recorded as CC BY 4.0, but ConceptNet
+   states that re-using ConceptNet as a whole requires CC BY-SA. Pinpoint ships a small selection
+   of individual facts, not the database, which is likely outside the ShareAlike requirement.
+   This is not confirmed. Before release, decide whether to also offer the ConceptNet-derived
+   files under CC BY-SA 4.0 (they are already kept separate), or confirm with the ConceptNet
+   maintainers.
+1. **Datamuse commercial use and output rights (historical).** No shipped game derives from Datamuse since 2026-12-03; this applies again only if those games return. Datamuse asks to be contacted
    before use in customer-facing applications and states no license for its output. The
    game's clues were selected from Datamuse results. Contact Datamuse (via the OneLook
    feedback form linked from the API page) describing Pinpoint before any public or

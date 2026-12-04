@@ -1,3 +1,4 @@
+import { relatednessKey } from '@/logic/puzzleRules'
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { SCORE_CORRECT, SCORE_NONE, temperatureOf } from '@/constants/relatedness'
@@ -22,7 +23,7 @@ const dictionary = { size: words.length, hash: hashWordList(words) }
 const ratings = Uint8Array.from([scoreCode(0.85), scoreCode(0.6), scoreCode(0.05), SCORE_CORRECT, SCORE_CORRECT, SCORE_NONE])
 
 const puzzle: Puzzle = {
-  id: '0050',
+  id: 50,
   answer: 'Mushroom',
   acceptedAnswers: ['mushrooms'],
   clues: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'],
@@ -78,7 +79,7 @@ describe('rating file format', () => {
 })
 
 describe('createRelatednessTable', () => {
-  const table = createRelatednessTable(puzzle.id, ratings, indexes)
+  const table = createRelatednessTable(relatednessKey(puzzle.answer), ratings, indexes)
 
   it('rates known words', () => {
     expect(table.rate('fungus')).toBe('hot')
@@ -100,7 +101,7 @@ describe('createRelatednessTable', () => {
 })
 
 describe('ratings in game state', () => {
-  const rate: GuessRater = (guess) => createRelatednessTable(puzzle.id, ratings, indexes).rate(guess)
+  const rate: GuessRater = (guess) => createRelatednessTable(relatednessKey(puzzle.answer), ratings, indexes).rate(guess)
 
   it('stores a temperature with each incorrect guess and keeps clue reveals unchanged', () => {
     const start = createInitialState(puzzle.id)

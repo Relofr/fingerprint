@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import GuessChip, { type ChipTone } from '@/components/GuessChip.vue'
 import { TEMPERATURE_LABELS } from '@/constants/relatedness'
+import { titleCase } from '@/logic/puzzleRules'
 import type { GameStatus, GuessRating } from '@/types/game'
 
 const props = defineProps<{
@@ -36,7 +37,7 @@ function labelOf(index: number): string | undefined {
         :key="index"
         as="li"
         class="motion-safe:animate-reveal"
-        :text="guess"
+        :text="titleCase(guess)"
         :tone="toneOf(index)"
         :label="labelOf(index)"
         :sr-note="isWinning(index) ? '(correct)' : '(incorrect)'"

@@ -7,13 +7,23 @@ import {
   UNSOLVED_SCORE_LABEL,
 } from '@/constants/game'
 import { SHARE_SQUARES } from '@/constants/relatedness'
-import { cleanGuess, letterCount, normalizeGuess } from '@/logic/puzzleRules'
+import { cleanGuess, isSingleWord, letterCount, normalizeGuess } from '@/logic/puzzleRules'
 import type { GameState, GuessRater, GuessRating, GuessResult, Puzzle, Score, WordValidator } from '@/types/game'
 
 // Text helpers and puzzle validation live in puzzleRules.ts (importable by Node scripts).
-export { cleanGuess, letterCount, normalizeGuess, titleCase, validatePuzzle, type PuzzleContent } from '@/logic/puzzleRules'
+export {
+  cleanGuess,
+  isSingleWord,
+  letterCount,
+  normalizeGuess,
+  relatednessKey,
+  titleCase,
+  validatePreviewPuzzle,
+  validatePuzzle,
+  type PuzzleContent,
+} from '@/logic/puzzleRules'
 
-export function createInitialState(puzzleId: string): GameState {
+export function createInitialState(puzzleId: number): GameState {
   return {
     puzzleId,
     guesses: [],
@@ -48,6 +58,7 @@ export function needsWordCheck(state: GameState, puzzle: Puzzle, raw: string): b
   return (
     state.status === 'playing' &&
     cleanGuess(raw) !== '' &&
+    isSingleWord(raw) &&
     !isTooShort(raw) &&
     !isDuplicateGuess(state, raw) &&
     !isCorrectGuess(puzzle, raw)
@@ -62,8 +73,8 @@ function rateIncorrect(rate: GuessRater, guess: string): GuessRating {
 
 /**
  * Applies a guess and returns the next state. Never mutates the input.
- * Empty, duplicate, unrecognized-word, and post-game submissions return the
- * same state object and do not consume an attempt. A correct answer is always
+ * Empty, non-single-word, duplicate, unrecognized-word, and post-game submissions return
+ * the same state object and do not consume an attempt or look up a temperature. A correct answer is always
  * accepted, even if `isValidWord` would reject it. `rate` supplies the
  * temperature shown with an incorrect guess; it never affects the outcome.
  */
@@ -78,6 +89,7 @@ export function submitGuess(
 
   const display = cleanGuess(raw)
   if (display === '') return { state, outcome: 'empty' }
+  if (!isSingleWord(display)) return { state, outcome: 'notSingleWord' }
   if (isTooShort(display)) return { state, outcome: 'tooShort' }
   if (isDuplicateGuess(state, display)) return { state, outcome: 'duplicate' }
 
@@ -150,8 +162,8 @@ export function formatScore(score: Score): string {
 /**
  * Spoiler-free result summary suitable for copying. Each guess is a square coloured
  * by its temperature (🟦 cold, 🟪 cool, 🟨 warm, 🟥 hot), 🟩 for the winning guess,
- * ⬛ for an incorrect guess without a score, and ⬜ for unused guesses. Includes the puzzle number
- * ("Pinpoint #12 3/6") when the puzzle has one.
+ * ⬛ for an incorrect guess without a score, and ⬜ for unused guesses. Starts with the
+ * app name and the puzzle's numeric id ("Pinpoint #12 3/6").
  */
 export function buildShareText(state: GameState, puzzleNumber?: number): string {
   const score = formatScore(calculateScore(state))

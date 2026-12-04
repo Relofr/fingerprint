@@ -14,8 +14,10 @@ import {
   formatScore,
   isDuplicateGuess,
   isFinished,
+  isSingleWord,
   isTooShort,
   needsWordCheck,
+  relatednessKey,
   remainingGuesses,
   submitGuess,
 } from '@/logic/game'
@@ -49,6 +51,8 @@ function describeOutcome(
   switch (outcome) {
     case 'empty':
       return { message: 'Type a guess first.', tone: 'error' }
+    case 'notSingleWord':
+      return { message: 'Enter a single word', tone: 'error' }
     case 'tooShort':
       return { message: `Guesses need at least ${MIN_GUESS_LETTERS} letters.`, tone: 'error' }
     case 'duplicate':
@@ -102,7 +106,7 @@ export function useGame() {
   const finished = computed(() => (game.value ? isFinished(game.value) : false))
   const guessesLeft = computed(() => (game.value ? remainingGuesses(game.value) : 0))
   const scoreLabel = computed(() => (game.value ? formatScore(calculateScore(game.value)) : ''))
-  const shareText = computed(() => (game.value ? buildShareText(game.value, puzzle.value?.number) : ''))
+  const shareText = computed(() => (game.value ? buildShareText(game.value, puzzle.value?.id) : ''))
 
   /** Loads a new puzzle. Results of superseded loads are ignored. */
   async function loadPuzzle(): Promise<void> {
@@ -123,7 +127,7 @@ export function useGame() {
       // Remember it now, so even an abandoned puzzle isn't served again soon.
       rememberAnswer(next.answer)
       isRealWord = createWordValidator(dictionary.indexes, next)
-      void loadTemperatures(next.id, dictionary, version)
+      void loadTemperatures(relatednessKey(next.answer), dictionary, version)
       puzzle.value = next
       game.value = createInitialState(next.id)
       loadState.value = 'ready'
@@ -140,8 +144,8 @@ export function useGame() {
    * Fetches the puzzle's relatedness scores in the background; play starts without
    * waiting. Guesses made before they arrive are rated once they do.
    */
-  async function loadTemperatures(puzzleId: string, dictionary: Dictionary, version: number): Promise<void> {
-    const table = await loadRelatedness(puzzleId, dictionary)
+  async function loadTemperatures(answerKey: string, dictionary: Dictionary, version: number): Promise<void> {
+    const table = await loadRelatedness(answerKey, dictionary)
     if (version !== loadVersion || !table) return
     relatedness = table
     if (game.value) game.value = applyRatings(game.value, rate)
@@ -169,6 +173,7 @@ export function useGame() {
       !!state &&
       !!validator &&
       state.status === 'playing' &&
+      isSingleWord(raw) &&
       !isTooShort(raw) &&
       !isDuplicateGuess(state, raw) &&
       validator(raw)

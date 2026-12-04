@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { RELATEDNESS_DIR, SCORE_CORRECT, TEMPERATURES, temperatureOf, type Temperature } from '../../src/constants/relatedness.ts'
 import { dictionaryWords, encodeRatings, hashWordList, scoreCode } from '../../src/logic/relatedness.ts'
+import { relatednessKey } from '../../src/logic/puzzleRules.ts'
 import { CALIBRATION, CALIBRATION_VERSION, describe, scoreFor, scoresFor } from './calibrate.ts'
 import { DIM, EmbeddingCache, MODEL, RECIPE, embedAnswers, embedTexts, normalize } from './embed.ts'
 import { loadGlossIndex } from './wordnet.ts'
@@ -43,7 +44,8 @@ const ALPHA = 0.4
 const ANSWER_ALPHA = 0.25
 
 interface PuzzleRecord {
-  id: string
+  /** Numeric puzzle id in games files; rating files and the manifest are keyed by answer (relatednessKey). */
+  id: number | string
   answer: string
   acceptedAnswers: string[]
   clues: string[]
@@ -258,10 +260,10 @@ async function build(ids: string[], force: boolean): Promise<void> {
   const sameSettings = previous !== null && !force && (Object.keys(settings) as (keyof typeof settings)[]).every((k) => previous[k] === settings[k])
   const manifest: Manifest = { ...settings, puzzles: sameSettings ? previous.puzzles : {} }
 
-  const wanted = ids.length > 0 ? puzzles.filter((p) => ids.includes(p.id)) : puzzles
-  if (ids.length > 0 && wanted.length !== ids.length) fail(`Unknown puzzle id among: ${ids.join(', ')}`)
+  const wanted = ids.length > 0 ? puzzles.filter((p) => ids.includes(keyOf(p))) : puzzles
+  if (ids.length > 0 && wanted.length !== ids.length) fail(`Unknown answer among: ${ids.join(', ')}`)
   const pending = wanted.filter(
-    (p) => manifest.puzzles[p.id] !== puzzleKey(p) || !existsSync(join(OUT_DIR, `${p.id}.bin`)),
+    (p) => manifest.puzzles[keyOf(p)] !== puzzleKey(p) || !existsSync(join(OUT_DIR, `${keyOf(p)}.bin`)),
   )
   console.log(`${wanted.length - pending.length} of ${wanted.length} puzzles up to date; building ${pending.length}.`)
   if (pending.length === 0) return
@@ -282,8 +284,8 @@ async function build(ids: string[], force: boolean): Promise<void> {
       const ratings = new Uint8Array(scores.length)
       for (let i = 0; i < scores.length; i++) ratings[i] = scoreCode(scores[i]!)
       for (const i of correct) ratings[i] = SCORE_CORRECT
-      writeFileSync(join(OUT_DIR, `${p.id}.bin`), gzipSync(encodeRatings(ratings, settings.dictionaryHash), { level: 9 }))
-      manifest.puzzles[p.id] = puzzleKey(p)
+      writeFileSync(join(OUT_DIR, `${keyOf(p)}.bin`), gzipSync(encodeRatings(ratings, settings.dictionaryHash), { level: 9 }))
+      manifest.puzzles[keyOf(p)] = puzzleKey(p)
     })
     done += part.length
     // Saved after every chunk, so an interrupted run resumes from here.
@@ -294,12 +296,17 @@ async function build(ids: string[], force: boolean): Promise<void> {
   process.stdout.write('\n')
 
   // Remove files for puzzles that no longer exist.
-  const live = new Set(puzzles.map((p) => `${p.id}.bin`))
+  const live = new Set(puzzles.map((p) => `${keyOf(p)}.bin`))
   for (const f of readdirSync(OUT_DIR)) if (f.endsWith('.bin') && !live.has(f)) rmSync(join(OUT_DIR, f))
   for (const id of Object.keys(manifest.puzzles)) if (!live.has(`${id}.bin`)) delete manifest.puzzles[id]
   writeFileSync(MANIFEST_FILE, JSON.stringify(manifest, null, 2) + '\n')
   console.log(`Done in ${((Date.now() - started) / 1000).toFixed(0)}s.`)
   status()
+}
+
+/** Rating files are keyed by the normalized answer, never the numeric puzzle id. */
+function keyOf(p: PuzzleRecord): string {
+  return relatednessKey(p.answer)
 }
 
 function status(): void {
@@ -312,7 +319,7 @@ function status(): void {
   const files = existsSync(OUT_DIR) ? readdirSync(OUT_DIR).filter((f) => f.endsWith('.bin')) : []
   const bytes = files.reduce((sum, f) => sum + statSync(join(OUT_DIR, f)).size, 0)
   const current = manifest?.dictionaryHash === hashWordList(words) && manifest.calibrationVersion === CALIBRATION_VERSION && manifest.alpha === ALPHA && manifest.answerAlpha === ANSWER_ALPHA && manifest.recipe === RECIPE
-  const upToDate = current ? puzzles.filter((p) => manifest.puzzles[p.id] === puzzleKey(p) && files.includes(`${p.id}.bin`)).length : 0
+  const upToDate = current ? puzzles.filter((p) => manifest.puzzles[keyOf(p)] === puzzleKey(p) && files.includes(`${keyOf(p)}.bin`)).length : 0
   console.log(`Dictionary: ${words.length.toLocaleString()} words, ${cached.toLocaleString()} embedded.`)
   console.log(`Puzzles: ${upToDate} of ${puzzles.length} have current rating files.`)
   console.log(`Rating files: ${files.length}, ${(bytes / 1024 / 1024).toFixed(1)} MB total, ${files.length ? (bytes / files.length / 1024).toFixed(1) : 0} KB average.`)

@@ -17,8 +17,9 @@ Primary objectives:
 Build a polished, functional prototype with:
 
 - A pre-generated games file (`src/data/games.json`), built offline by the clue
-  pipeline in `scripts/`: `fetch:associations` (the only network step) ->
-  `validate:associations` -> `generate:games` (fully offline). See README.md and
+  ConceptNet pipeline in `scripts/conceptnet/`: `conceptnet:extract` (the only
+  network step: downloads and streams ConceptNet 5.7 into a local cache) ->
+  `conceptnet:validate` -> `conceptnet:generate` (fully offline). See README.md and
   THIRD_PARTY_NOTICES.md.
   Every page load (and every "Next puzzle") picks a random puzzle, skipping
   recently played answers. No external dictionary or AI calls happen during play.
@@ -176,7 +177,8 @@ when that would eliminate the challenge.
      storage key conventions, and normalized comparison behavior.
 
 3. Add puzzle data.
-   - Generate `src/data/games.json` with the association pipeline in `scripts/`.
+   - Generate preview games with the ConceptNet pipeline in `scripts/conceptnet/`;
+     merge into `src/data/games.json` only after review.
    - Validate that every puzzle has six clues and at least one accepted answer.
 
 4. Implement pure game logic.
