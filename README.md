@@ -56,6 +56,24 @@ provenance. Incomplete preview puzzles (empty clues) are for editorial review on
 > Vitest fails with `Cannot read properties of undefined (reading 'config')` when the
 > working directory is `c:\...` (lowercase), because the runner module gets loaded twice.
 
+## Analytics
+
+Analytics loads only when an ID is set at build time, in `.env.production` (git-ignored):
+
+```sh
+VITE_GTM_ID=GTM-XXXXXXX               # Google Tag Manager (used if set)
+VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX   # or Google Analytics 4 directly
+```
+
+Dev servers and tests send nothing. The game sends `level_start`, `guess`,
+`guess_rejected`, `level_end`, `share`, `next_puzzle`, `puzzle_load_error`,
+`tutorial_begin` and `theme_change` (see `src/analytics/` and
+`src/composables/useGame.ts`). With Tag Manager they are pushed to the dataLayer as
+`{ event, ...params }`; GA4 is configured inside the container (a Google tag on all
+pages, plus a GA4 event tag with `{{Event}}` as the name, fired by a custom-event trigger).
+Register the parameters (`puzzle_id`, `answer`, `word`, `guess_number`, `temperature`, ...)
+as custom dimensions in GA to report on them.
+
 ## Games file
 
 `src/data/games.json` is an array of puzzles:

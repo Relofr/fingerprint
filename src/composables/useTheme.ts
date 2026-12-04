@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, ref, watchEffect } from 'vue'
+import { track } from '@/analytics/analytics'
 import { loadThemePreference, saveThemePreference, type Theme } from '@/storage/themeStorage'
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'
@@ -27,6 +28,7 @@ export function useTheme() {
   function toggle(): void {
     preference.value = theme.value === 'dark' ? 'light' : 'dark'
     saveThemePreference(preference.value)
+    track('theme_change', { theme: preference.value })
   }
 
   return { theme, toggle }

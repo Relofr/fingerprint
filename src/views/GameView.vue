@@ -8,6 +8,7 @@ import HowToPlay from '@/components/HowToPlay.vue'
 import ResultPanel from '@/components/ResultPanel.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import ToastMessage from '@/components/ToastMessage.vue'
+import { track } from '@/analytics/analytics'
 import { useGame } from '@/composables/useGame'
 import { useTheme } from '@/composables/useTheme'
 import { MAX_GUESSES, TOTAL_CLUES } from '@/constants/game'
@@ -40,9 +41,10 @@ const howToPlay = useTemplateRef<InstanceType<typeof HowToPlay>>('howToPlay')
 /** Third-party notices shipped in public/licenses/ (copied into every build). */
 const creditsUrl = `${import.meta.env.BASE_URL}licenses/`
 
-function openHowToPlay(): void {
+function openHowToPlay(trigger: 'first_visit' | 'button' = 'button'): void {
   markInstructionsSeen()
   howToPlay.value?.open()
+  track('tutorial_begin', { trigger })
 }
 
 /** After closing How to play with nowhere to return focus (it opened by itself): go to the game. */
@@ -54,7 +56,7 @@ function onHowToPlayClosed(restoredFocus: boolean): void {
 
 // First visit only: explain the game. Seen once, it only opens from the ? button.
 onMounted(() => {
-  if (!hasSeenInstructions()) openHowToPlay()
+  if (!hasSeenInstructions()) openHowToPlay('first_visit')
 })
 
 const guessesUsed = computed(() => game.value?.guesses.length ?? 0)
@@ -126,7 +128,7 @@ watch(puzzleChanges, async () => {
           title="How to Play"
           aria-haspopup="dialog"
           class="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-button hover:text-ink motion-reduce:transition-none"
-          @click="openHowToPlay"
+          @click="openHowToPlay()"
         >
           <svg
             aria-hidden="true"

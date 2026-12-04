@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, ref, shallowRef } from 'vue'
+import { track } from '@/analytics/analytics'
 import { copyText } from '@/composables/copyText'
 import { MIN_GUESS_LETTERS } from '@/constants/game'
 import { TEMPERATURE_LABELS } from '@/constants/relatedness'
@@ -17,6 +18,7 @@ import {
   isSingleWord,
   isTooShort,
   needsWordCheck,
+  normalizeGuess,
   relatednessKey,
   remainingGuesses,
   submitGuess,
@@ -132,11 +134,13 @@ export function useGame() {
       game.value = createInitialState(next.id)
       loadState.value = 'ready'
       puzzleChanges.value++
+      track('level_start', { level_name: `No. ${next.id}`, puzzle_id: next.id, answer: next.answer })
     } catch (error) {
       if (version !== loadVersion) return
       loadError.value =
         error instanceof PuzzleLoadError ? error : new PuzzleLoadError("Couldn't load a puzzle.", 'unavailable')
       loadState.value = 'error'
+      track('puzzle_load_error', { reason: loadError.value.code })
     }
   }
 
@@ -162,7 +166,37 @@ export function useGame() {
     const result = submitGuess(before, currentPuzzle, raw, () => realWord, rate)
     if (result.state !== before) game.value = result.state
     feedback.value = describeOutcome(result.outcome, raw, before, result.state, currentPuzzle)
+    trackGuess(currentPuzzle, result.state, result.outcome, raw)
     return result.outcome
+  }
+
+  /** Accepted guesses, rejected ones (with the reason), and the end of a game. */
+  function trackGuess(current: Puzzle, state: GameState, outcome: GuessOutcome, raw: string): void {
+    const word = normalizeGuess(raw)
+    if (outcome === 'finished') return
+    if (outcome !== 'incorrect' && outcome !== 'won' && outcome !== 'lost') {
+      track('guess_rejected', { puzzle_id: current.id, reason: outcome, word })
+      return
+    }
+    const rating = state.ratings.at(-1) ?? null
+    track('guess', {
+      puzzle_id: current.id,
+      answer: current.answer,
+      word,
+      guess_number: state.guesses.length,
+      result: outcome === 'won' ? 'correct' : 'incorrect',
+      temperature: rating ?? 'none',
+    })
+    if (outcome === 'won' || outcome === 'lost') {
+      track('level_end', {
+        level_name: `No. ${current.id}`,
+        puzzle_id: current.id,
+        answer: current.answer,
+        success: outcome === 'won',
+        guesses: state.guesses.length,
+        score: formatScore(calculateScore(state)),
+      })
+    }
   }
 
   /** Re-checks the typed text (instant: the dictionary is local). */
@@ -182,6 +216,18 @@ export function useGame() {
   async function copyResult(): Promise<void> {
     copyStatus.value = 'idle'
     copyStatus.value = (await copyText(shareText.value)) ? 'copied' : 'failed'
+    track('share', {
+      method: 'clipboard',
+      content_type: 'result',
+      item_id: String(puzzle.value?.id ?? ''),
+      success: copyStatus.value === 'copied',
+    })
+  }
+
+  /** "Next puzzle" after finishing (or "Try again" after a load error). */
+  function nextPuzzle(): Promise<void> {
+    track('next_puzzle', { from_puzzle_id: puzzle.value?.id ?? 0, from_status: game.value?.status ?? loadState.value })
+    return loadPuzzle()
   }
 
   onScopeDispose(() => {
@@ -205,7 +251,7 @@ export function useGame() {
     puzzleChanges,
     checkDraft,
     guess,
-    nextPuzzle: loadPuzzle,
+    nextPuzzle,
     copyResult,
   }
 }
