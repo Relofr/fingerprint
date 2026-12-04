@@ -81,16 +81,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         class="w-full rounded-full bg-button px-5 py-3 font-semibold transition hover:bg-button-hover motion-reduce:transition-none sm:flex-1"
         @click="emit('copy')"
       >
-        {{ copyStatus === 'copied' ? 'Copied ✓' : 'Copy result' }}
+        {{ copyStatus === 'copied' ? 'Copied ✓' : 'Copy Result' }}
       </button>
       <button
         type="button"
         class="w-full rounded-full bg-accent px-5 py-3 font-semibold text-accent-ink transition hover:brightness-110 motion-reduce:transition-none sm:flex-1"
         aria-keyshortcuts="Enter"
-        title="Next puzzle (Enter)"
+        title="Next Puzzle (Enter)"
         @click="emit('next')"
       >
-        Next puzzle →
+        Next Puzzle →
       </button>
     </div>
     <!-- Screen-reader announcement only: the button shows "Copied ✓", and failures appear as a toast. -->

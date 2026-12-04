@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import GuessChip from '@/components/GuessChip.vue'
-import { TEMPERATURE_DESCRIPTIONS, TEMPERATURE_LABELS, TEMPERATURES } from '@/constants/relatedness'
+import TemperatureChip from '@/components/TemperatureChip.vue'
+import TemperatureDots from '@/components/TemperatureDots.vue'
+import { TEMPERATURE_DESCRIPTIONS, TEMPERATURES } from '@/constants/relatedness'
 
 const emit = defineEmits<{
   /** Closed; `restoredFocus` is false when there was no element to return focus to. */
@@ -85,10 +86,14 @@ defineExpose({ open })
       </div>
 
       <section aria-labelledby="temperature-guide-heading" class="mt-3 flex flex-col gap-2.5">
-        <h3 id="temperature-guide-heading" class="text-sm font-semibold">Temperature guide</h3>
-        <dl class="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">
-          <template v-for="temperature in TEMPERATURES" :key="temperature">
-            <dt><GuessChip :text="TEMPERATURE_LABELS[temperature]" :tone="temperature" /></dt>
+        <h3 id="temperature-guide-heading" class="text-sm font-semibold">Temperature Guide</h3>
+        <!-- Chip then dots, as on guess rows; a subgrid keeps the dots in one column. -->
+        <dl class="grid grid-cols-[auto_auto_1fr] items-center gap-x-3 gap-y-2">
+          <template v-for="temperature in [...TEMPERATURES].reverse()" :key="temperature">
+            <dt class="col-span-2 grid grid-cols-subgrid items-center">
+              <TemperatureChip :temperature="temperature" class="justify-self-start" />
+              <TemperatureDots :temperature="temperature" />
+            </dt>
             <dd class="text-sm text-muted">{{ TEMPERATURE_DESCRIPTIONS[temperature] }}</dd>
           </template>
         </dl>

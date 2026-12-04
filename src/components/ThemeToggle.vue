@@ -14,8 +14,8 @@ const emit = defineEmits<{
   <!-- Shows the theme you'd switch to: a moon in light mode, a sun in dark mode. -->
   <button
     type="button"
-    :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
-    :title="theme === 'dark' ? 'Light mode' : 'Dark mode'"
+    :aria-label="theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+    :title="theme === 'dark' ? 'Light Mode' : 'Dark Mode'"
     class="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-button hover:text-ink motion-reduce:transition-none"
     @click="emit('toggle')"
   >

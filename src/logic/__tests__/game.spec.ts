@@ -10,6 +10,7 @@ import {
   isTooShort,
   letterCount,
   needsWordCheck,
+  rankGuesses,
   normalizeGuess,
   titleCase,
   remainingGuesses,
@@ -330,5 +331,22 @@ describe('validatePreviewPuzzle (preview exports only)', () => {
     expect(validatePreviewPuzzle(clue('x'.repeat(MAX_CLUE_LENGTH)))).toContain(`clue 2 is not under ${MAX_CLUE_LENGTH} characters`)
     expect(validatePreviewPuzzle(clue('has a STEM'))).toContain('clue 2 duplicates another clue')
     expect(validatePreviewPuzzle(clue('Wild mushrooms'))).toContain('clue 2 contains the answer "mushrooms"')
+  })
+})
+
+describe('rankGuesses', () => {
+  it('orders guesses hottest first, newest first within a temperature, unrated last', () => {
+    const ranked = rankGuesses({
+      guesses: ['desert', 'garden', 'forest', 'farm', 'rock', 'field'],
+      ratings: ['cold', 'hot', 'cool', 'warm', null, 'warm'],
+      status: 'playing',
+    })
+    expect(ranked.map((r) => r.guess)).toEqual(['garden', 'field', 'farm', 'forest', 'desert', 'rock'])
+    expect(ranked[1]?.index).toBe(5)
+  })
+
+  it('puts the winning guess on top', () => {
+    const ranked = rankGuesses({ guesses: ['farm', 'garden', 'barn'], ratings: ['warm', 'hot', 'correct'], status: 'won' })
+    expect(ranked.map((r) => [r.guess, r.winning])).toEqual([['barn', true], ['garden', false], ['farm', false]])
   })
 })

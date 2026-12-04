@@ -106,11 +106,24 @@ watch(puzzleChanges, async () => {
     <main
       class="relative mx-auto flex w-full max-w-2xl flex-col rounded-2xl border border-line bg-surface"
     >
-      <div class="absolute top-2 left-2 flex items-center gap-1 sm:top-3 sm:left-3">
+      <!-- Same height as the buttons on the right, so the chip lines up with them. -->
+      <div class="absolute top-2 left-2 flex h-9 items-center px-1 sm:top-3 sm:left-3">
+        <p
+          v-if="puzzle"
+          class="flex items-center gap-1.5 rounded-full bg-ink/[6%] px-2 py-0.5 text-[0.6875rem] text-muted tabular-nums"
+        >
+          <span aria-hidden="true">Daily</span>
+          <span aria-hidden="true">·</span>
+          <span aria-hidden="true">No. {{ puzzle.id }}</span>
+          <span class="sr-only">Daily puzzle {{ puzzle.id }}</span>
+        </p>
+      </div>
+
+      <div class="absolute top-2 right-2 flex items-center gap-1 sm:top-3 sm:right-3">
         <button
           type="button"
-          aria-label="How to play"
-          title="How to play"
+          aria-label="How to Play"
+          title="How to Play"
           aria-haspopup="dialog"
           class="grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-button hover:text-ink motion-reduce:transition-none"
           @click="openHowToPlay"
@@ -129,13 +142,6 @@ watch(puzzleChanges, async () => {
             <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />
           </svg>
         </button>
-        <span v-if="puzzle" class="text-xs leading-none text-muted tabular-nums">
-          <span aria-hidden="true">No. {{ puzzle.id }}</span>
-          <span class="sr-only">Puzzle {{ puzzle.id }}</span>
-        </span>
-      </div>
-
-      <div class="absolute top-2 right-2 sm:top-3 sm:right-3">
         <ThemeToggle :theme="theme" @toggle="toggleTheme" />
       </div>
 
@@ -145,9 +151,6 @@ watch(puzzleChanges, async () => {
             <PinpointIcon class="size-9 text-ink/85" />
             <span class="font-display">pinpoint</span>
           </h1>
-          <p v-if="loadState === 'ready' && !finished" class="text-sm text-muted tabular-nums">
-            {{ guessesUsed }} of {{ MAX_GUESSES }} guesses
-          </p>
         </header>
 
         <!-- Generating a puzzle: placeholder cards in the same layout as the clue grid. -->
@@ -177,13 +180,25 @@ watch(puzzleChanges, async () => {
             class="rounded-full bg-accent px-6 py-3 font-semibold text-accent-ink transition hover:brightness-110 motion-reduce:transition-none"
             @click="nextPuzzle"
           >
-            Try again
+            Try Again
           </button>
         </section>
 
         <template v-else-if="puzzle && game">
           <template v-if="!finished">
             <ClueList :clues="puzzle.clues" :revealed-count="game.revealedClues" />
+
+            <!-- One dot per guess: green when used, light grey while still available. -->
+            <p class="flex h-5 items-center justify-center gap-1.5">
+              <span class="sr-only">{{ guessesUsed }} of {{ MAX_GUESSES }} guesses used</span>
+              <span
+                v-for="n in MAX_GUESSES"
+                :key="n"
+                aria-hidden="true"
+                class="size-2.5 rounded-full transition-colors motion-reduce:transition-none"
+                :class="n <= guessesUsed ? 'bg-clue' : 'bg-ink/20'"
+              />
+            </p>
 
             <GuessHistory v-if="guessesUsed > 0" :guesses="game.guesses" :ratings="game.ratings" :status="game.status" />
 

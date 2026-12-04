@@ -108,7 +108,7 @@ defineExpose({ settle, focus })
       placeholder="Guess a word"
       :disabled="disabled"
       :class="{ 'motion-safe:animate-shake': shaking }"
-      class="min-w-0 flex-1 rounded-full border border-field bg-transparent px-5 py-3 text-base text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ink/25 disabled:opacity-60"
+      class="min-w-0 flex-1 rounded-full bg-button px-5 py-3 text-base font-medium text-ink placeholder:font-normal placeholder:text-muted outline-none transition-colors focus:bg-button-hover disabled:opacity-60 motion-reduce:transition-none"
       @animationend="shaking = false"
       @beforeinput="onBeforeInput"
       @paste="onPaste"
@@ -117,9 +117,9 @@ defineExpose({ settle, focus })
     <button
       type="submit"
       :disabled="disabled || !ready"
-      :aria-label="busy ? 'Checking word' : 'Submit guess'"
+      :aria-label="busy ? 'Checking Word' : 'Submit Guess'"
       :aria-busy="busy"
-      title="Submit guess"
+      title="Submit Guess"
       class="grid size-12 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-60 motion-reduce:transition-none"
       :class="ready ? 'bg-accent text-accent-ink hover:brightness-110' : 'bg-button text-ink hover:bg-button-hover'"
     >

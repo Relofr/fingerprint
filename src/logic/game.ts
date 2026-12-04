@@ -6,7 +6,7 @@ import {
   TOTAL_CLUES,
   UNSOLVED_SCORE_LABEL,
 } from '@/constants/game'
-import { SHARE_SQUARES } from '@/constants/relatedness'
+import { SHARE_SQUARES, TEMPERATURES } from '@/constants/relatedness'
 import { cleanGuess, isSingleWord, letterCount, normalizeGuess } from '@/logic/puzzleRules'
 import type { GameState, GuessRater, GuessRating, GuessResult, Puzzle, Score, WordValidator } from '@/types/game'
 
@@ -138,6 +138,27 @@ export function applyRatings(state: GameState, rate: GuessRater): GameState {
     return next
   })
   return changed ? { ...state, ratings } : state
+}
+
+/** One previous guess in display order (see rankGuesses). */
+export interface RankedGuess {
+  guess: string
+  /** Position in the order the guesses were made. */
+  index: number
+  rating: GuessRating
+  winning: boolean
+}
+
+/**
+ * Previous guesses for display, hottest first: the winning guess, then hot to cold, then
+ * guesses without a temperature. Within a temperature the newest guess comes first.
+ */
+export function rankGuesses(state: Pick<GameState, 'guesses' | 'ratings' | 'status'>): RankedGuess[] {
+  const last = state.guesses.length - 1
+  const heat = (g: RankedGuess) => (g.winning ? TEMPERATURES.length : g.rating === null || g.rating === 'correct' ? -1 : TEMPERATURES.indexOf(g.rating))
+  return state.guesses
+    .map((guess, index) => ({ guess, index, rating: state.ratings[index] ?? null, winning: state.status === 'won' && index === last }))
+    .sort((a, b) => heat(b) - heat(a) || b.index - a.index)
 }
 
 export function remainingGuesses(state: GameState): number {
