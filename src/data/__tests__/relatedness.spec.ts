@@ -41,10 +41,44 @@ describe('relatedness files (public/relatedness, at most one per game in src/dat
     }
   })
 
-  it('rates unrelated abstract words cold for every concrete answer', () => {
-    for (const p of puzzles) {
-      expect(table(p.key).rate('democracy'), p.key).toBe('cold')
-      expect(table(p.key).rate('bureaucracy'), p.key).toBe('cold')
+  // Semantic sanity checks on real files. Each answer gets one clearly related word (a part,
+  // product, habitat, or close kind, never an accepted form) and one clearly unrelated word.
+  // Pairs are fixed expectations, not tuned to the files: if a rebuild breaks one, the scoring
+  // regressed. (A blanket "abstract words are cold for every answer" rule is not a fair test:
+  // "democracy" is genuinely near Country, Office, or Courthouse.)
+  const pairs: readonly (readonly [answer: string, related: string, unrelated: string])[] = [
+    ['bee', 'hive', 'tractor'],
+    ['horse', 'saddle', 'stapler'],
+    ['piano', 'keyboard', 'spinach'],
+    ['kettle', 'teapot', 'giraffe'],
+    ['shark', 'fin', 'violin'],
+    ['lion', 'mane', 'teaspoon'],
+    ['penguin', 'antarctica', 'typewriter'],
+    ['volcano', 'lava', 'lettuce'],
+    ['violin', 'bow', 'asphalt'],
+    ['bicycle', 'pedal', 'oyster'],
+    ['oven', 'bake', 'glacier'],
+    ['camel', 'desert', 'stapler'],
+    ['library', 'librarian', 'mosquito'],
+    ['coffee', 'espresso', 'skeleton'],
+    ['spider', 'tarantula', 'saxophone'],
+    ['tree', 'oak', 'microwave'],
+    ['car', 'sedan', 'pancake'],
+    ['umbrella', 'rain', 'walrus'],
+    ['candle', 'wick', 'kangaroo'],
+    ['cow', 'milk', 'telescope'],
+    ['rocket', 'launch', 'pillowcase'],
+    ['hammer', 'nail', 'flamingo'],
+  ]
+
+  it('rates clearly related words warm or hot and clearly unrelated words cold', () => {
+    for (const [answer, related, unrelated] of pairs) {
+      const p = allPuzzles.find((q) => q.key === answer)
+      expect(p, answer).toBeDefined()
+      expect(p?.acceptedAnswers, answer).not.toContain(related)
+      const t = table(answer)
+      expect(['warm', 'hot'], `${answer} -> ${related}`).toContain(t.rate(related))
+      expect(t.rate(unrelated), `${answer} -> ${unrelated}`).toBe('cold')
     }
   })
 })

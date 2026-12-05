@@ -3,12 +3,14 @@ import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { CopyStatus } from '@/composables/useGame'
 import type { GameStatus } from '@/types/game'
 
-defineProps<{
+const props = defineProps<{
   status: GameStatus
   answer: string
   scoreLabel: string
   shareText: string
   copyStatus: CopyStatus
+  /** Label of the follow-up action ("Next Puzzle"); null hides it (today's daily puzzle). */
+  nextLabel: string | null
 }>()
 
 const emit = defineEmits<{
@@ -24,12 +26,12 @@ defineExpose({ focus: () => heading.value?.focus() })
 const INTERACTIVE = 'button, a[href], input, textarea, select, [contenteditable="true"]'
 
 /**
- * Enter goes to the next puzzle while the result is shown. Ignored when focus is on a
+ * Enter takes the follow-up action (if any) while the result is shown. Ignored when focus is on a
  * control or inside an open dialog, with modifier keys, and for auto-repeat (holding the
  * Enter that submitted the final guess must not skip the result).
  */
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Enter' || event.repeat || event.isComposing) return
+  if (!props.nextLabel || event.key !== 'Enter' || event.repeat || event.isComposing) return
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const target = event.target instanceof Element ? event.target : null
   if (target?.closest(INTERACTIVE) || target?.closest('dialog[open]')) return
@@ -84,13 +86,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         {{ copyStatus === 'copied' ? 'Copied ✓' : 'Copy Result' }}
       </button>
       <button
+        v-if="nextLabel"
         type="button"
         class="w-full rounded-full bg-accent px-5 py-3 font-semibold text-accent-ink transition hover:brightness-110 motion-reduce:transition-none sm:flex-1"
         aria-keyshortcuts="Enter"
-        title="Next Puzzle (Enter)"
+        :title="`${nextLabel} (Enter)`"
         @click="emit('next')"
       >
-        Next Puzzle →
+        {{ nextLabel }} →
       </button>
     </div>
     <!-- Screen-reader announcement only: the button shows "Copied ✓", and failures appear as a toast. -->

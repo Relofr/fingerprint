@@ -236,8 +236,22 @@ async function sample(alpha: number, answerAlpha: number): Promise<void> {
   console.log(`Full report: ${REPORT_FILE}`)
 }
 
+/**
+ * What a puzzle's temperatures are built from: answer, accepted forms, and clues. The games
+ * file's `category` is display metadata and deliberately left out, so (re)categorizing puzzles
+ * never invalidates or changes a rating file. Every file was built without a category.
+ */
+function scoringInput(p: PuzzleRecord): PuzzleRecord {
+  return { id: p.id, answer: p.answer, acceptedAnswers: p.acceptedAnswers, clues: p.clues }
+}
+
+/**
+ * Fingerprint of a puzzle's scoring input; a changed fingerprint means its file is rebuilt.
+ * The trailing empty slot stands where the category used to be, so existing fingerprints stay valid.
+ */
 function puzzleKey(p: PuzzleRecord): string {
-  return String(hashWordList([p.answer, ...p.acceptedAnswers, '|', ...p.clues, '|', p.category ?? '']))
+  const { answer, acceptedAnswers, clues } = scoringInput(p)
+  return String(hashWordList([answer, ...acceptedAnswers, '|', ...clues, '|', '']))
 }
 
 function readManifest(): Manifest | null {
@@ -275,7 +289,8 @@ async function build(ids: string[], force: boolean): Promise<void> {
   let done = 0
   for (let start = 0; start < pending.length; start += CHUNK) {
     const part = pending.slice(start, start + CHUNK)
-    const vectors = await embedAnswers(part, glosses, ANSWER_ALPHA)
+    // Category is display metadata: it never shapes temperatures (see scoringInput).
+    const vectors = await embedAnswers(part.map(scoringInput), glosses, ANSWER_ALPHA)
     part.forEach((p, k) => {
       const sims = similarities(matrix, vectors[k]!)
       const correct = correctIndexes(p, indexOf)

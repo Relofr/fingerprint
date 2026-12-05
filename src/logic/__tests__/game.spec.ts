@@ -14,6 +14,7 @@ import {
   normalizeGuess,
   titleCase,
   remainingGuesses,
+  restoreGame,
   submitGuess,
   validatePreviewPuzzle,
   validatePuzzle,
@@ -222,15 +223,49 @@ describe('buildShareText', () => {
     expect(text.toLowerCase()).not.toContain('car')
   })
 
-  it('includes the numeric puzzle id', () => {
-    expect(buildShareText(play(['car', 'bike']), 12)).toBe('Pinpoint #12 2/6\n⬛🟩⬜⬜⬜⬜')
-    expect(buildShareText(play(['car', 'bike']), puzzle.id)).toBe('Pinpoint #7 2/6\n⬛🟩⬜⬜⬜⬜')
+  it('names the mode: the daily number for Daily, the actual puzzle id for Endless', () => {
+    expect(buildShareText(play(['car', 'bike']), { mode: 'daily', number: 12 })).toBe('Pinpoint Daily #12 2/6\n⬛🟩⬜⬜⬜⬜')
+    expect(buildShareText(play(['car', 'bike']), { mode: 'endless', number: puzzle.id })).toBe(
+      'Pinpoint Endless #7 2/6\n⬛🟩⬜⬜⬜⬜',
+    )
   })
 
   it('shows X/6 for a loss', () => {
     expect(buildShareText(play(['ant', 'bee', 'cat', 'dog', 'elk', 'fox']))).toBe(
       'Pinpoint X/6\n⬛⬛⬛⬛⬛⬛',
     )
+  })
+})
+
+describe('restoreGame', () => {
+  const saved = (state: GameState) => ({ puzzleId: state.puzzleId, guesses: state.guesses, ratings: state.ratings, status: state.status })
+
+  it('rebuilds clues, attempts, and status from the guesses, keeping saved temperatures', () => {
+    const state = submitGuess(play(['ant']), puzzle, 'bee', () => true, () => 'warm').state
+    const restored = restoreGame(saved(state), puzzle)
+    expect(restored).toEqual(state)
+    expect(restored?.revealedClues).toBe(3)
+    expect(restored?.ratings).toEqual([null, 'warm'])
+  })
+
+  it('restores won and lost games as finished', () => {
+    expect(restoreGame(saved(play(['car', 'bike'])), puzzle)?.status).toBe('won')
+    const lost = play(['ant', 'bee', 'cat', 'dog', 'elk', 'fox'])
+    expect(restoreGame(saved(lost), puzzle)).toEqual(lost)
+  })
+
+  it('rejects progress that does not fit the puzzle', () => {
+    const state = play(['ant', 'bee'])
+    expect(restoreGame({ ...saved(state), puzzleId: 8 }, puzzle)).toBeNull()
+    expect(restoreGame({ ...saved(state), status: 'won' }, puzzle)).toBeNull()
+    expect(restoreGame({ ...saved(state), guesses: ['ant', 'ant'] }, puzzle)).toBeNull()
+    expect(restoreGame({ ...saved(state), guesses: ['a'] }, puzzle)).toBeNull()
+    expect(restoreGame({ ...saved(play(['car', 'bike'])), guesses: ['car', 'bike', 'cat'] }, puzzle)).toBeNull()
+  })
+
+  it('never lets a saved rating mark a wrong guess correct', () => {
+    const state = play(['ant'])
+    expect(restoreGame({ ...saved(state), ratings: ['correct'] }, puzzle)?.ratings).toEqual([null])
   })
 })
 

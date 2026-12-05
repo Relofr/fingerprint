@@ -1,5 +1,6 @@
 // Plain relative imports with .ts extensions (no "@/" alias), so the puzzle
 // tooling in scripts/puzzles can run this file directly with Node.
+import { isPuzzleCategory } from '../constants/categories.ts'
 import { MAX_CLUE_LENGTH, MIN_GUESS_LETTERS, TOTAL_CLUES } from '../constants/game.ts'
 
 /** Collapses internal whitespace and trims, preserving case for display. */
@@ -59,6 +60,8 @@ export interface PuzzleContent {
   answer: string
   acceptedAnswers: readonly string[]
   clues: readonly string[]
+  /** Optional, but when present it must be a known category id (see PUZZLE_CATEGORIES). */
+  category?: unknown
 }
 
 /**
@@ -76,6 +79,9 @@ export function validatePuzzle(puzzle: PuzzleContent): string[] {
   }
   if (puzzle.clues.length !== TOTAL_CLUES) problems.push(`expected ${TOTAL_CLUES} clues`)
   if (puzzle.acceptedAnswers.length === 0) problems.push('needs at least one accepted answer')
+  if (puzzle.category !== undefined && !isPuzzleCategory(puzzle.category)) {
+    problems.push(`unknown category "${String(puzzle.category)}"`)
+  }
 
   for (const accepted of puzzle.acceptedAnswers) {
     if (accepted !== normalizeGuess(accepted)) {

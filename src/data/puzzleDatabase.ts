@@ -1,5 +1,6 @@
+import { isPuzzleCategory, PUZZLE_CATEGORY_IDS, type PuzzleCategory } from '@/constants/categories'
 import { TOTAL_CLUES } from '@/constants/game'
-import { normalizeGuess, titleCase, validatePuzzle } from '@/logic/game'
+import { titleCase, validatePuzzle } from '@/logic/game'
 import type { ClueTuple, Puzzle } from '@/types/game'
 
 export type PuzzleLoadErrorCode = 'unavailable'
@@ -34,13 +35,15 @@ export function toPuzzle(record: unknown): Puzzle | null {
   if (!isStringArray(acceptedAnswers) || !isStringArray(clues)) return null
   const tuple = toClueTuple(clues)
   if (!tuple) return null
+  // A present but unknown category makes the record invalid; it is never silently dropped.
+  if (category !== undefined && !isPuzzleCategory(category)) return null
   const puzzle: Puzzle = {
     id,
     // Answers are always displayed in title case, whatever the file contains.
     answer: titleCase(answer),
     acceptedAnswers,
     clues: tuple,
-    ...(typeof category === 'string' ? { category } : {}),
+    ...(category !== undefined ? { category } : {}),
   }
   return validatePuzzle(puzzle).length === 0 ? puzzle : null
 }
@@ -63,8 +66,8 @@ export function parseGames(text: string): Puzzle[] {
 
 /**
  * Lazily loads the bundled games file (src/data/games.json). Each record needs a
- * positive integer `id`, `answer`, `acceptedAnswers`, and six `clues`; malformed
- * records are skipped. No network calls: it ships with the app.
+ * positive integer `id`, `answer`, `acceptedAnswers`, six `clues`, and (in production) a
+ * `category` id; malformed records are skipped. No network calls: it ships with the app.
  */
 export function loadPuzzles(): Promise<readonly Puzzle[]> {
   pending ??= import('./games.json?raw')
@@ -77,32 +80,54 @@ export function loadPuzzles(): Promise<readonly Puzzle[]> {
 }
 
 /**
- * Picks a random puzzle, avoiding recent answers. If every puzzle was played
- * recently, any puzzle may be picked.
+ * Picks a random puzzle whose id isn't excluded. If every puzzle is excluded, any puzzle
+ * may be picked (null only for an empty list).
  */
 export function pickPuzzle(
   puzzles: readonly Puzzle[],
-  exclude: readonly string[],
+  excludeIds: Iterable<number>,
   random: () => number = Math.random,
 ): Puzzle | null {
-  const recent = new Set(exclude.map(normalizeGuess))
-  const fresh = puzzles.filter((p) => !recent.has(normalizeGuess(p.answer)))
+  const excluded = new Set(excludeIds)
+  const fresh = puzzles.filter((p) => !excluded.has(p.id))
   const pool = fresh.length > 0 ? fresh : puzzles
   return pool[Math.floor(random() * pool.length)] ?? null
 }
 
-/** Loads the database and picks a puzzle that isn't one of `exclude`. */
-export async function fetchPuzzle(exclude: readonly string[]): Promise<Puzzle> {
+/**
+ * Puzzles in the chosen categories; null means every category. If the choice matches no
+ * puzzle at all, every puzzle is returned rather than none.
+ */
+export function puzzlesInCategories(
+  puzzles: readonly Puzzle[],
+  categories: readonly PuzzleCategory[] | null,
+): readonly Puzzle[] {
+  if (categories === null) return puzzles
+  const chosen = new Set<string>(categories)
+  const matching = puzzles.filter((p) => p.category !== undefined && chosen.has(p.category))
+  return matching.length > 0 ? matching : puzzles
+}
+
+/** Number of puzzles in each category (puzzles without a category are not counted). */
+export function countByCategory(puzzles: readonly Puzzle[]): Record<PuzzleCategory, number> {
+  const counts = Object.fromEntries(PUZZLE_CATEGORY_IDS.map((id) => [id, 0])) as Record<PuzzleCategory, number>
+  for (const p of puzzles) if (p.category !== undefined) counts[p.category]++
+  return counts
+}
+
+/**
+ * Loads the puzzle database for play: a PuzzleLoadError when it can't be loaded or holds
+ * no puzzles. Selection is up to each mode (logic/daily.ts, logic/endless.ts).
+ */
+export async function requirePuzzles(): Promise<readonly Puzzle[]> {
   let puzzles: readonly Puzzle[]
   try {
     puzzles = await loadPuzzles()
   } catch {
     throw new PuzzleLoadError("Couldn't load the puzzles. Check your connection and try again.", 'unavailable')
   }
-  const puzzle = pickPuzzle(puzzles, exclude)
-  if (!puzzle) {
-    throw new PuzzleLoadError(
-'No puzzles available yet. Add games to src/data/games.json.', 'unavailable')
+  if (puzzles.length === 0) {
+    throw new PuzzleLoadError('No puzzles available yet. Add games to src/data/games.json.', 'unavailable')
   }
-  return puzzle
+  return puzzles
 }

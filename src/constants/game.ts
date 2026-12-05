@@ -1,3 +1,5 @@
+import type { GameMode } from '../types/game.ts'
+
 /** Total clues in every puzzle. */
 export const TOTAL_CLUES = 6
 
@@ -21,3 +23,12 @@ export const MAX_SCORE = MAX_GUESSES
 
 /** Displayed in place of a number when the puzzle is not solved. */
 export const UNSOLVED_SCORE_LABEL = 'X'
+
+/**
+ * First daily puzzle: 00:00 UTC on this date is Daily No. 1, and the number goes up by one
+ * every UTC calendar day, so every player gets the same puzzle wherever they are.
+ */
+export const DAILY_LAUNCH_DATE = '2026-12-05'
+
+/** Game mode for new players. */
+export const DEFAULT_GAME_MODE: GameMode = 'daily'

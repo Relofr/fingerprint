@@ -8,7 +8,7 @@ import {
 } from '@/constants/game'
 import { SHARE_SQUARES, TEMPERATURES } from '@/constants/relatedness'
 import { cleanGuess, isSingleWord, letterCount, normalizeGuess } from '@/logic/puzzleRules'
-import type { GameState, GuessRater, GuessRating, GuessResult, Puzzle, Score, WordValidator } from '@/types/game'
+import type { GameMode, GameState, GuessRater, GuessRating, GuessResult, Puzzle, Score, WordValidator } from '@/types/game'
 
 // Text helpers and puzzle validation live in puzzleRules.ts (importable by Node scripts).
 export {
@@ -180,13 +180,20 @@ export function formatScore(score: Score): string {
   return `${score ?? UNSOLVED_SCORE_LABEL}/${MAX_SCORE}`
 }
 
+/** What a shared result names: the mode and its number (Daily No., or the Endless puzzle id). */
+export interface ShareHeading {
+  mode: GameMode
+  /** Daily: the daily number. Endless: the actual puzzle id. */
+  number: number
+}
+
 /**
  * Spoiler-free result summary suitable for copying. Each guess is a square coloured
  * by its temperature (🟦 cold, 🟪 cool, 🟨 warm, 🟥 hot), 🟩 for the winning guess,
  * ⬛ for an incorrect guess without a score, and ⬜ for unused guesses. Starts with the
- * app name and the puzzle's numeric id ("Pinpoint #12 3/6").
+ * app name, the mode, and its number ("Pinpoint Daily #12 3/6", "Pinpoint Endless #747 2/6").
  */
-export function buildShareText(state: GameState, puzzleNumber?: number): string {
+export function buildShareText(state: GameState, heading?: ShareHeading): string {
   const score = formatScore(calculateScore(state))
   const squares = Array.from({ length: MAX_GUESSES }, (_, index) => {
     if (index >= state.guesses.length) return '⬜'
@@ -195,6 +202,38 @@ export function buildShareText(state: GameState, puzzleNumber?: number): string 
     const rating = state.ratings[index] ?? null
     return rating === null || rating === 'correct' ? '⬛' : SHARE_SQUARES[rating]
   }).join('')
-  const title = puzzleNumber === undefined ? 'Pinpoint' : `Pinpoint #${puzzleNumber}`
+  const title = heading ? `Pinpoint ${heading.mode === 'daily' ? 'Daily' : 'Endless'} #${heading.number}` : 'Pinpoint'
   return `${title} ${score}\n${squares}`
+}
+
+/** A saved game's progress, as stored (see storage/gameStorage.ts). */
+export interface SavedProgress {
+  puzzleId: number
+  guesses: readonly string[]
+  ratings: readonly GuessRating[]
+  status: GameState['status']
+}
+
+/**
+ * Rebuilds a game from saved progress by replaying its guesses through the rules, so clues,
+ * attempts, and status always agree with the guesses. Saved temperatures are kept (missing
+ * ones are filled in when the puzzle's scores load). Null when the progress doesn't fit the
+ * puzzle: a different id, a guess the rules would not accept, or a mismatched status.
+ */
+export function restoreGame(saved: SavedProgress, puzzle: Puzzle): GameState | null {
+  if (saved.puzzleId !== puzzle.id || saved.guesses.length > MAX_GUESSES) return null
+  let state = createInitialState(puzzle.id)
+  for (const guess of saved.guesses) {
+    // Dictionary changes must not invalidate a guess that was accepted when it was made.
+    const { state: next, outcome } = submitGuess(state, puzzle, guess, () => true)
+    if (outcome !== 'incorrect' && outcome !== 'won' && outcome !== 'lost') return null
+    state = next
+  }
+  if (state.status !== saved.status) return null
+  const ratings = state.ratings.map((rating, index) => {
+    if (rating === 'correct') return rating
+    const stored = saved.ratings[index] ?? null
+    return stored === 'correct' ? null : stored
+  })
+  return { ...state, ratings }
 }

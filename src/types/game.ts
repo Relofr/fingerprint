@@ -1,3 +1,4 @@
+import type { PuzzleCategory } from '../constants/categories.ts'
 import type { Temperature } from '../constants/relatedness.ts'
 
 /** Exactly six ordered clues, from broad to specific. */
@@ -15,11 +16,20 @@ export interface Puzzle {
   /** Additional normalized forms that also count as correct. */
   readonly acceptedAnswers: readonly string[]
   readonly clues: ClueTuple
-  /** Topic the answer belongs to (e.g. "animals"), from the puzzle database. */
-  readonly category?: string
+  /**
+   * The answer's primary category (see PUZZLE_CATEGORIES). Every production puzzle has one;
+   * it is optional only for records from preview tooling. Never affects temperatures.
+   */
+  readonly category?: PuzzleCategory
 }
 
 export type GameStatus = 'playing' | 'won' | 'lost'
+
+/**
+ * Daily: one scheduled puzzle per UTC day, the same for every player. Endless: random
+ * puzzles back to back. Each mode keeps its own saved game.
+ */
+export type GameMode = 'daily' | 'endless'
 
 export interface GameState {
   puzzleId: number
